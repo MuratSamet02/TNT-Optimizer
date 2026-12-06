@@ -1,0 +1,42 @@
+# TNT Optimizer ayarları (oyun içinde /tntopt menüsünden de değiştirilebilir)
+
+# Genel açma/kapama
+enabled: true
+
+# Sadece TNT ve TNT'li vagonlar mı etkilensin? (false = tüm TNT benzeri patlamalar)
+tnt-only: true
+
+# Hızlı patlama motoru: vanilla hesaplamasının yerini alır. Hiçbir patlama iptal edilmez.
+# false yaparsan vanilla patlama çalışır, sadece "explosions-per-tick" sıraya alma devrede kalır.
+engine: true
+
+# AUTO | WAVEFRONT | RAY_CACHE | VANILLA
+#  AUTO       : küçük patlamada WAVEFRONT, büyükte RAY_CACHE
+#  WAVEFRONT  : en hızlı, krater vanilla'ya yakın ama birebir aynı değil
+#  RAY_CACHE  : vanilla ile aynı mantık (birebir krater), daha az dünya okuması
+algorithm: AUTO
+auto-wavefront-max-power: 5.0
+resistance-factor: 1.0
+adaptive-rays: true
+
+# Blokların kaldırılma hızı (her tick). Çok büyük patlamalar birkaç tick'e yayılır,
+# böylece sunucu donmaz ve patlama yine de tam olarak gerçekleşir.
+blocks-per-tick: 40000
+
+# Düşen eşya oranı (%). 100 = vanilla, 0 = hiç drop yok
+drop-percent: 100
+# Aynı yerdeki droplar tek yığın olarak düşürülür (entity sayısını azaltır)
+merge-drops: true
+
+# Patlama yangın çıkarsın mı?
+fire: false
+
+# Canlılara hasar ve itme (knockback) uygulansın mı?
+damage-entities: true
+
+# Tick başına en fazla kaç patlama hesaplansın? Fazlası iptal edilmez, SONRAKİ tick'e ertelenir.
+# 0 = sınırsız
+explosions-per-tick: 0
+
+# Tick başına en fazla kaç patlama sesi/partikülü gösterilsin (istemci FPS'i için)
+effects-per-tick: 6

@@ -1,0 +1,98 @@
+package dev.tntoptimizer.fabric.client;
+
+import dev.tntoptimizer.core.CoreStats;
+import dev.tntoptimizer.fabric.TntConfig;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+import java.util.function.Supplier;
+
+/** Mod Menu ayar ekranı. Değerler tıklayınca sıradakine geçer ve anında kaydedilir. */
+public final class ConfigScreen extends Screen {
+
+    private static final float[] AUTO_STEPS = {3f, 4f, 5f, 6f, 8f, 10f, 12f, 16f, 24f};
+    private static final float[] RESIST_STEPS = {0.8f, 1.0f, 1.2f, 1.5f};
+    private static final int[] PARTICLE_STEPS = {50, 100, 200, 400, 800};
+
+    private final Screen parent;
+
+    public ConfigScreen(Screen parent) {
+        super(Component.literal("TNT Optimizer"));
+        this.parent = parent;
+    }
+
+    private static String onOff(boolean b) {
+        return b ? "AÇIK" : "KAPALI";
+    }
+
+    private static float nextF(float[] a, float cur) {
+        int best = 0;
+        for (int i = 0; i < a.length; i++) {
+            if (Math.abs(a[i] - cur) < Math.abs(a[best] - cur)) best = i;
+        }
+        return a[(best + 1) % a.length];
+    }
+
+    private static int nextI(int[] a, int cur) {
+        int best = 0;
+        for (int i = 0; i < a.length; i++) {
+            if (Math.abs(a[i] - cur) < Math.abs(a[best] - cur)) best = i;
+        }
+        return a[(best + 1) % a.length];
+    }
+
+    private void option(int col, int row, Supplier<String> label, Runnable click) {
+        int w = 170, gap = 8;
+        int x = col == 0 ? this.width / 2 - w - gap / 2 : this.width / 2 + gap / 2;
+        int y = 36 + row * 24;
+        addRenderableWidget(Button.builder(Component.literal(label.get()), b -> {
+            click.run();
+            TntConfig.save();
+            b.setMessage(Component.literal(label.get()));
+        }).bounds(x, y, w, 20).build());
+    }
+
+    @Override
+    protected void init() {
+        Button title = Button.builder(Component.literal("TNT Optimizer — Ayarlar"), b -> {})
+                .bounds(this.width / 2 - 174, 10, 348, 20).build();
+        title.active = false;
+        addRenderableWidget(title);
+
+        option(0, 0, () -> "Optimizasyon: " + onOff(TntConfig.enabled),
+                () -> TntConfig.enabled = !TntConfig.enabled);
+        option(1, 0, () -> "Kapsam: " + (TntConfig.allExplosions ? "Tüm patlamalar" : "Sadece TNT"),
+                () -> TntConfig.allExplosions = !TntConfig.allExplosions);
+
+        option(0, 1, () -> "Algoritma: " + TntConfig.algorithm,
+                () -> TntConfig.algorithm = TntConfig.algorithm.next());
+        option(1, 1, () -> "AUTO sınırı: güç ≤ " + TntConfig.autoMaxPower,
+                () -> TntConfig.autoMaxPower = nextF(AUTO_STEPS, TntConfig.autoMaxPower));
+
+        option(0, 2, () -> "Direnç çarpanı: " + TntConfig.resistanceFactor,
+                () -> TntConfig.resistanceFactor = nextF(RESIST_STEPS, TntConfig.resistanceFactor));
+        option(1, 2, () -> "Adaptif ışın: " + onOff(TntConfig.adaptiveRays),
+                () -> TntConfig.adaptiveRays = !TntConfig.adaptiveRays);
+
+        option(0, 3, () -> "Partikül sınırı (FPS): " + onOff(TntConfig.reduceParticles),
+                () -> TntConfig.reduceParticles = !TntConfig.reduceParticles);
+        option(1, 3, () -> "Partikül bütçesi: " + TntConfig.particleBudget + " / tick",
+                () -> TntConfig.particleBudget = nextI(PARTICLE_STEPS, TntConfig.particleBudget));
+
+        Button stats = Button.builder(Component.literal(
+                "Hesaplanan: " + CoreStats.explosions + " patlama | ort. "
+                        + String.format("%.0f", CoreStats.avgMicros()) + " µs"), b -> {})
+                .bounds(this.width / 2 - 174, 36 + 4 * 24, 348, 20).build();
+        stats.active = false;
+        addRenderableWidget(stats);
+
+        addRenderableWidget(Button.builder(Component.literal("Bitti"), b -> onClose())
+                .bounds(this.width / 2 - 100, 36 + 6 * 24, 200, 20).build());
+    }
+
+    @Override
+    public void onClose() {
+        this.minecraft.setScreen(parent);
+    }
+}

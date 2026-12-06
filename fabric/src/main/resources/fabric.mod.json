@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "tntoptimizer",
+  "version": "${version}",
+  "name": "TNT Optimizer",
+  "description": "Çok hızlı TNT patlama hesaplaması, dev patlamalar için. Mod Menu ayar ekranı ve istemci partikül sınırı içerir.",
+  "authors": ["TNT Optimizer"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.tntoptimizer.fabric.TntOptimizerMod"],
+    "modmenu": ["dev.tntoptimizer.fabric.client.ModMenuIntegration"]
+  },
+  "mixins": [
+    "tntoptimizer.mixins.json",
+    { "config": "tntoptimizer.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "26.1.x",
+    "java": ">=25"
+  }
+}

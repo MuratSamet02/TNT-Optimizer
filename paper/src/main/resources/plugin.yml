@@ -1,0 +1,15 @@
+name: TNTOptimizer
+version: '${version}'
+main: dev.tntoptimizer.paper.TntOptimizerPlugin
+api-version: '26.1.2'
+description: Hızlı TNT patlama motoru ve ayar menüsü
+commands:
+  tntopt:
+    description: TNT Optimizer ayar menüsü
+    usage: /tntopt [gui|reload|stats]
+    aliases: [tntoptimizer]
+    permission: tntoptimizer.admin
+permissions:
+  tntoptimizer.admin:
+    description: TNT Optimizer yönetim yetkisi
+    default: op
