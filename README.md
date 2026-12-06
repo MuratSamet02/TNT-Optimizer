@@ -1,17 +1,5 @@
 # TNT Optimizer (Minecraft Java 26.1.2)
 
-İki ayrı jar üretir:
-
-| Dosya | Nereye |
-|---|---|
-| `TNTOptimizer-Paper-x.y.z.jar` | Paper sunucusu → `plugins/` |
-| `TNTOptimizer-Fabric-x.y.z.jar` | Fabric sunucu veya istemci → `mods/` (Mod Menu önerilir) |
-
-## GitHub'dan derleme ve release
-1. Projeyi GitHub'a yükle (main dalına push).
-2. "Build & Release" çalışır ve her push'ta iki AYRI release oluşur: **Paper #N** ve **Fabric #N**.
-   Her release yalnızca kendi jar'ını içerir.
-
 ## Nasıl hızlandırıyor?
 - Hiçbir patlama iptal edilmez. Vanilla'nın 1352 ışınlı hesabı yerine:
   - **WAVEFRONT**: enerji bloktan bloğa yayılır, her blok bir kez okunur (küçük patlamada en hızlı).
