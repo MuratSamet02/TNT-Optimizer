@@ -82,3 +82,49 @@ jobs:
       - name: Report failure
         if: failure()
         run: echo "::warning title=Fabric ${{ matrix.mc }} derlenemedi::Deneysel derleme basarisiz (ayrinti icin bu isin logu)"
+
+  neoforge-experimental:
+    name: Experimental NeoForge 26.1.2
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: current
+      - name: Build (experimental)
+        run: gradle :neoforge:build -Pneoforge=true --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TNTOptimizer-NeoForge-experimental
+          path: neoforge/build/libs/TNTOptimizer-NeoForge-*.jar
+      - name: Report failure
+        if: failure()
+        run: echo "::warning title=NeoForge derlenemedi::Deneysel derleme basarisiz (ayrinti icin bu isin logu)"
+
+  folia-experimental:
+    name: Experimental Folia 26.1.2
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: current
+      - name: Build (experimental)
+        run: gradle :paperfolia:build -Pfolia=true --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TNTOptimizer-Folia-experimental
+          path: paperfolia/build/libs/TNTOptimizer-Folia-*.jar
+      - name: Report failure
+        if: failure()
+        run: echo "::warning title=Folia derlenemedi::Deneysel derleme basarisiz (ayrinti icin bu isin logu)"
