@@ -1,6 +1,8 @@
 name: Build & Release
 
-# Her push'ta (main) iki AYRI release oluşur: "Paper #N" ve "Fabric #N"
+# Her push'ta (main) iki AYRI release oluşur: "Paper #N" ve "Fabric #N".
+# Ana jar (26.1.2) her zaman eklenir. Eski sürüm (1.21.x) jar'ları DENEYSEL olarak, derlenebildikleri
+# kadarıyla aynı release'e ek dosya olarak eklenir; biri derlenmezse release yine de oluşur.
 
 on:
   push:
@@ -25,11 +27,37 @@ jobs:
         with:
           gradle-version: current
 
-      - name: Paper derle
+      - name: Paper derle (26.1.2)
         run: gradle :paper:build --stacktrace
 
-      - name: Fabric derle
+      - name: Fabric derle (26.1.2)
         run: gradle :fabric:build --stacktrace
+
+      - name: Paper eski sürümler (deneysel)
+        continue-on-error: true
+        run: |
+          for v in 1.21.4 1.21.8 1.21.11; do
+            gradle :paper121:build -Plegacy=true -PpaperApi=${v}-R0.1-SNAPSHOT -PtargetLabel=${v} --stacktrace \
+              || echo "::warning title=Paper ${v} derlenemedi::Deneysel derleme basarisiz, release'e eklenmeyecek"
+          done
+
+      - name: Fabric eski sürümler (deneysel)
+        continue-on-error: true
+        run: |
+          for pair in 1.21.4:13.0.3 1.21.8:15.0.0 1.21.11:17.0.0; do
+            mc=${pair%%:*}; mm=${pair##*:}
+            gradle :fabric121:build -Plegacy=true -PmcVersion=${mc} -PmodmenuVersion=${mm} --stacktrace \
+              || echo "::warning title=Fabric ${mc} derlenemedi::Deneysel derleme basarisiz, release'e eklenmeyecek"
+          done
+          rm -f fabric121/build/libs/*-dev.jar fabric121/build/libs/*-sources.jar || true
+
+      - name: Derleme özeti
+        if: always()
+        run: |
+          echo "### Üretilen jar'lar" >> "$GITHUB_STEP_SUMMARY"
+          for f in paper/build/libs/*.jar fabric/build/libs/*.jar paper121/build/libs/*.jar fabric121/build/libs/*.jar; do
+            [ -f "$f" ] && echo "- \`$f\`" >> "$GITHUB_STEP_SUMMARY" || true
+          done
 
       - name: Paper release
         uses: softprops/action-gh-release@v2
@@ -38,9 +66,13 @@ jobs:
           name: Paper #${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           body: |
-            TNT Optimizer — **Paper** eklentisi (Minecraft 26.1.2)
+            TNT Optimizer — **Paper** eklentisi
+            - `TNTOptimizer-Paper-x.y.z.jar` → Minecraft **26.1.2** (ana sürüm)
+            - `TNTOptimizer-Paper-1.21.x-...jar` → eski sürümler, **deneysel** (doğrulanmadı)
             `plugins/` klasörüne at.
-          files: paper/build/libs/TNTOptimizer-Paper-*.jar
+          files: |
+            paper/build/libs/TNTOptimizer-Paper-*.jar
+            paper121/build/libs/TNTOptimizer-Paper-*.jar
 
       - name: Fabric release
         uses: softprops/action-gh-release@v2
@@ -49,6 +81,10 @@ jobs:
           name: Fabric #${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           body: |
-            TNT Optimizer — **Fabric** modu (Minecraft 26.1.2)
+            TNT Optimizer — **Fabric** modu
+            - `TNTOptimizer-Fabric-x.y.z.jar` → Minecraft **26.1.2** (ana sürüm)
+            - `TNTOptimizer-Fabric-1.21.x-...jar` → eski sürümler, **deneysel** (doğrulanmadı)
             `mods/` klasörüne at. Mod Menu önerilir.
-          files: fabric/build/libs/TNTOptimizer-Fabric-*.jar
+          files: |
+            fabric/build/libs/TNTOptimizer-Fabric-*.jar
+            fabric121/build/libs/TNTOptimizer-Fabric-*.jar
