@@ -1,8 +1,11 @@
 name: Build & Release
 
-# Her push'ta (main) iki AYRI release oluşur: "Paper #N" ve "Fabric #N".
+# Her push'ta (main) yalnızca İKİ release kalır: "Paper vX.Y.Z" ve "Fabric vX.Y.Z".
+# Eski release'ler (paper-* / fabric-* etiketliler) otomatik silinir, yerine en yenisi konur.
+# Sürüm numarası gradle.properties içindeki `version` değerinden okunur.
 # Ana jar (26.1.2) her zaman eklenir. Eski sürüm (1.21.x) jar'ları DENEYSEL olarak, derlenebildikleri
 # kadarıyla aynı release'e ek dosya olarak eklenir; biri derlenmezse release yine de oluşur.
+# Derlemeler başarısız olursa hiçbir şey silinmez (mevcut release'ler korunur).
 
 on:
   push:
@@ -26,6 +29,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: current
+
+      - name: Sürüm numarasını oku
+        run: echo "VERSION=$(grep '^version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')" >> "$GITHUB_ENV"
 
       - name: Paper derle (26.1.2)
         run: gradle :paper:build --stacktrace
@@ -54,22 +60,34 @@ jobs:
       - name: Derleme özeti
         if: always()
         run: |
-          echo "### Üretilen jar'lar" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Üretilen jar'lar (v${VERSION})" >> "$GITHUB_STEP_SUMMARY"
           for f in paper/build/libs/*.jar fabric/build/libs/*.jar paper121/build/libs/*.jar fabric121/build/libs/*.jar; do
             [ -f "$f" ] && echo "- \`$f\`" >> "$GITHUB_STEP_SUMMARY" || true
+          done
+
+      - name: Eski release'leri temizle (yalnızca en yenisi kalsın)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for prefix in paper fabric; do
+            for tag in $(gh release list -R "$GITHUB_REPOSITORY" --limit 500 --json tagName --jq '.[].tagName' | grep "^${prefix}-" || true); do
+              echo "Siliniyor: ${tag}"
+              gh release delete "${tag}" -R "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+            done
           done
 
       - name: Paper release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: paper-build-${{ github.run_number }}
-          name: Paper #${{ github.run_number }}
+          tag_name: paper-v${{ env.VERSION }}
+          name: Paper v${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
           body: |
-            TNT Optimizer — **Paper** eklentisi
-            - `TNTOptimizer-Paper-x.y.z.jar` → Minecraft **26.1.2** (ana sürüm)
-            - `TNTOptimizer-Paper-1.21.x-...jar` → eski sürümler, **deneysel** (doğrulanmadı)
-            `plugins/` klasörüne at.
+            TNT Optimizer — **Paper** eklentisi · **v${{ env.VERSION }}** (build #${{ github.run_number }})
+            - `TNTOptimizer-Paper-${{ env.VERSION }}.jar` → Minecraft **26.1.2** (ana sürüm)
+            - `TNTOptimizer-Paper-1.21.x-${{ env.VERSION }}.jar` → eski sürümler, **deneysel** (doğrulanmadı)
+
+            `plugins/` klasörüne at. Değişiklikler için `CHANGELOG.md` dosyasına bak.
           files: |
             paper/build/libs/TNTOptimizer-Paper-*.jar
             paper121/build/libs/TNTOptimizer-Paper-*.jar
@@ -77,14 +95,15 @@ jobs:
       - name: Fabric release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: fabric-build-${{ github.run_number }}
-          name: Fabric #${{ github.run_number }}
+          tag_name: fabric-v${{ env.VERSION }}
+          name: Fabric v${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
           body: |
-            TNT Optimizer — **Fabric** modu
-            - `TNTOptimizer-Fabric-x.y.z.jar` → Minecraft **26.1.2** (ana sürüm)
-            - `TNTOptimizer-Fabric-1.21.x-...jar` → eski sürümler, **deneysel** (doğrulanmadı)
-            `mods/` klasörüne at. Mod Menu önerilir.
+            TNT Optimizer — **Fabric** modu · **v${{ env.VERSION }}** (build #${{ github.run_number }})
+            - `TNTOptimizer-Fabric-${{ env.VERSION }}.jar` → Minecraft **26.1.2** (ana sürüm)
+            - `TNTOptimizer-Fabric-1.21.x-${{ env.VERSION }}.jar` → eski sürümler, **deneysel** (doğrulanmadı)
+
+            `mods/` klasörüne at. Mod Menu önerilir. Değişiklikler için `CHANGELOG.md` dosyasına bak.
           files: |
             fabric/build/libs/TNTOptimizer-Fabric-*.jar
             fabric121/build/libs/TNTOptimizer-Fabric-*.jar
