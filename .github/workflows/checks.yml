@@ -1,0 +1,84 @@
+name: Checks (tests + experimental builds)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  core-tests:
+    name: Core self-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Compile and run self-test
+        run: |
+          mkdir -p out
+          javac -encoding UTF-8 -d out $(find common/src -name '*.java')
+          java -cp out dev.tntoptimizer.core.SelfTest
+
+  paper-legacy:
+    name: Experimental Paper ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: "1.21.4",  api: "1.21.4-R0.1-SNAPSHOT" }
+          - { label: "1.21.8",  api: "1.21.8-R0.1-SNAPSHOT" }
+          - { label: "1.21.11", api: "1.21.11-R0.1-SNAPSHOT" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: current
+      - name: Build (experimental)
+        run: gradle :paper121:build -Plegacy=true -PpaperApi=${{ matrix.api }} -PtargetLabel=${{ matrix.label }} --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TNTOptimizer-Paper-${{ matrix.label }}-experimental
+          path: paper121/build/libs/TNTOptimizer-Paper-*.jar
+      - name: Report failure
+        if: failure()
+        run: echo "::warning title=Paper ${{ matrix.label }} derlenemedi::Deneysel derleme basarisiz (ayrinti icin bu isin logu)"
+
+  fabric-legacy:
+    name: Experimental Fabric ${{ matrix.mc }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mc: "1.21.4",  modmenu: "13.0.3" }
+          - { mc: "1.21.8",  modmenu: "15.0.0" }
+          - { mc: "1.21.11", modmenu: "17.0.0" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: current
+      - name: Build (experimental)
+        run: gradle :fabric121:build -Plegacy=true -PmcVersion=${{ matrix.mc }} -PmodmenuVersion=${{ matrix.modmenu }} --stacktrace
+      - run: rm -f fabric121/build/libs/*-dev.jar fabric121/build/libs/*-sources.jar || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TNTOptimizer-Fabric-${{ matrix.mc }}-experimental
+          path: fabric121/build/libs/TNTOptimizer-Fabric-*.jar
+      - name: Report failure
+        if: failure()
+        run: echo "::warning title=Fabric ${{ matrix.mc }} derlenemedi::Deneysel derleme basarisiz (ayrinti icin bu isin logu)"
