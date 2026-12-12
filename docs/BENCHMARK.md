@@ -2,6 +2,12 @@
 
 Sayfamızı en çok **tekrarlanabilir önce/sonra ölçümler** büyütür. Abartı yerine ölçüm paylaşın.
 
+## Hızlı yol: `/tntopt bench` (Paper)
+Dünyayı **değiştirmeden**, bulunduğun yerde vanilla tarzı hesap ile bizim algoritmaları karşılaştırır:
+`/tntopt bench [güç] [tekrar]` (örn. `/tntopt bench 4 50`). Çıktıda süre (µs), dünya okuma sayısı, krater büyüklüğü ve hız çarpanı görünür.
+İlk çalıştırmada JIT ısınması yüzünden sonuçlar biraz kötü çıkabilir, komutu iki kez çalıştır. Ekran görüntüsünü sayfada paylaşabilirsin.
+Bu komut yalnızca patlama *hesabını* ölçer; sunucudaki gerçek kazanç için aşağıdaki spark yöntemini kullan.
+
 ## Hazırlık
 - Aynı dünya, aynı TNT düzeneği (örn. 10.000 TNT küp / TNT topu / duper), aynı donanım.
 - [spark](https://spark.lucko.me/) eklentisi kurulu olsun.

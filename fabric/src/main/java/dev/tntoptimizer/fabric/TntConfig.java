@@ -4,7 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.tntoptimizer.core.Algorithm;
 import dev.tntoptimizer.core.Params;
-import net.fabricmc.loader.api.FabricLoader;
+import java.util.function.Supplier;
 
 import java.io.Reader;
 import java.io.Writer;
@@ -82,8 +82,11 @@ public final class TntConfig {
 
     private TntConfig() {}
 
+    /** Platform (Fabric/NeoForge) kendi ayar klasörünü buraya verir. */
+    public static Supplier<Path> configDir = () -> Path.of("config");
+
     private static Path file() {
-        return FabricLoader.getInstance().getConfigDir().resolve("tntoptimizer.json");
+        return configDir.get().resolve("tntoptimizer.json");
     }
 
     public static Params params() {

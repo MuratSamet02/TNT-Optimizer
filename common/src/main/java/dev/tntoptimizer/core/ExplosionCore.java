@@ -249,4 +249,32 @@ public final class ExplosionCore {
         }
         return out;
     }
+
+    /**
+     * Vanilla'nın ışın hesabını birebir taklit eder: her örnekte dünya okunur, önbellek yoktur.
+     * Yalnızca karşılaştırma (bench) ve test içindir; üretimde kullanılmaz.
+     */
+    public static LongSet vanillaBaseline(BlockProbe p, double cx, double cy, double cz, float power,
+                                          boolean includeAir, Rnd rnd) {
+        double[] d = dirs(16);
+        LongSet out = new LongSet();
+        int rayCount = d.length / 3;
+        for (int r = 0; r < rayCount; r++) {
+            double sx = d[3 * r] * STEP, sy = d[3 * r + 1] * STEP, sz = d[3 * r + 2] * STEP;
+            float f = power * (0.7f + rnd.nextFloat() * 0.6f);
+            double x = cx, y = cy, z = cz;
+            for (; f > 0f; f -= 0.22500001f) {
+                int bx = (int) Math.floor(x), by = (int) Math.floor(y), bz = (int) Math.floor(z);
+                if (p.outside(bx, by, bz)) break;
+                float res = p.resistance(bx, by, bz);
+                boolean air = Float.isNaN(res);
+                if (!air) f -= (res + 0.3f) * 0.3f;
+                if (f > 0f && (includeAir || !air) && p.destroyable(bx, by, bz, f)) out.add(pack(bx, by, bz));
+                x += sx;
+                y += sy;
+                z += sz;
+            }
+        }
+        return out;
+    }
 }

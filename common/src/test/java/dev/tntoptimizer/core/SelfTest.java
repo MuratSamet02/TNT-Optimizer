@@ -128,6 +128,25 @@ public final class SelfTest {
         for (ExplosionGrouper.Group gr : g.groups()) total += gr.k;
         check(total == 101, "gruplayıcı toplam k korunur");
 
+
+        // 9) RAY_CACHE, vanilla ışın hesabıyla BİREBİR aynı sonucu vermeli; sadece daha az okur
+        for (float pw : new float[]{4f, 12f, 30f}) {
+            Params rc = new Params();
+            rc.algorithm = Algorithm.RAY_CACHE;
+            rc.adaptiveRays = false; // vanilla 16x16x16 ışın ızgarası
+            Flat fw = new Flat(1.5f);
+            CountingProbe cv = new CountingProbe(fw), cr = new CountingProbe(fw);
+            LongSet v = ExplosionCore.vanillaBaseline(cv, 0.5, 62.5, 0.5, pw, false, new Random(99)::nextFloat);
+            LongSet q = ExplosionCore.compute(cr, 0.5, 62.5, 0.5, pw, false, new Random(99)::nextFloat, rc);
+            boolean same = v.size() == q.size();
+            if (same) {
+                long[] va = v.toArray();
+                for (long k : va) if (!q.contains(k)) { same = false; break; }
+            }
+            check(same, "RAY_CACHE = vanilla tarzı (güç " + pw + "): " + q.size() + " blok");
+            check(cr.reads < cv.reads, "okuma azalır (güç " + pw + "): " + cv.reads + " -> " + cr.reads);
+        }
+
         System.out.println(fails == 0 ? "TÜM TESTLER GEÇTİ" : fails + " TEST BAŞARISIZ");
         System.exit(fails == 0 ? 0 : 1);
     }

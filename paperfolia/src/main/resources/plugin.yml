@@ -1,0 +1,16 @@
+name: TNTOptimizer
+version: '${version}'
+main: dev.tntoptimizer.folia.TntOptimizerFolia
+api-version: '26.1.2'
+folia-supported: true
+description: Hızlı TNT patlama motoru (Folia, deneysel)
+commands:
+  tntopt:
+    description: TNT Optimizer komutları
+    usage: /tntopt [reload|stats|debug|preset <ad>]
+    aliases: [tntoptimizer]
+    permission: tntoptimizer.admin
+permissions:
+  tntoptimizer.admin:
+    description: TNT Optimizer yönetim yetkisi
+    default: op

@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="tntoptimizer"
+version="${mod_version}"
+displayName="TNT Optimizer"
+description='''Dev TNT patlamaları için hızlı hesaplama, özdeş TNT birleştirme, otomatik uyum ve istemci FPS sınırları. (Deneysel NeoForge sürümü)'''
+logoFile="assets/tntoptimizer/icon.png"
+
+[[mixins]]
+config="tntoptimizer.mixins.json"
+
+[[mixins]]
+config="tntoptimizer.entity.mixins.json"
+
+[[mixins]]
+config="tntoptimizer.client.mixins.json"
+
+[[dependencies.tntoptimizer]]
+modId="neoforge"
+type="required"
+versionRange="[26.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.tntoptimizer]]
+modId="minecraft"
+type="required"
+versionRange="[26.1,26.2)"
+ordering="NONE"
+side="BOTH"

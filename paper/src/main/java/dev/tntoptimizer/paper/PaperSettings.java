@@ -6,7 +6,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 
 public final class PaperSettings {
 
-    private final TntOptimizerPlugin plugin;
+    private final org.bukkit.plugin.java.JavaPlugin plugin;
 
     public boolean enabled;
     public boolean tntOnly;
@@ -31,7 +31,7 @@ public final class PaperSettings {
     public int tickBudgetMs;
     public float maxVelocity;
 
-    public PaperSettings(TntOptimizerPlugin plugin) {
+    public PaperSettings(org.bukkit.plugin.java.JavaPlugin plugin) {
         this.plugin = plugin;
     }
 

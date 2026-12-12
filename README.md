@@ -42,7 +42,7 @@ Two separate builds are published on the [Releases](../../releases) page:
 | **Paper** | `TNTOptimizer-Paper-x.y.z.jar` | server `plugins/` folder |
 | **Fabric** | `TNTOptimizer-Fabric-x.y.z.jar` | `mods/` folder (server or client) |
 
-> Experimental builds for Paper 1.21.x are produced by the *Checks* workflow (GitHub Actions artifacts) and are not verified yet.
+> Experimental builds (Paper/Fabric 1.21.x, Folia, NeoForge 26.1.2) may be attached to the releases; they are not verified yet. Folia is a reduced build: no GUI, grouping, merging or adaptation.
 
 ### 🔧 Installation
 
@@ -82,6 +82,7 @@ In an internal test (flat terrain, power 4) world reads dropped from about **10,
 | `/tntopt stats` | Shows statistics |
 | `/tntopt debug` | Diagnostics: tick times, queues, TPS |
 | `/tntopt preset <name>` | Applies a preset: `vanilla`, `balanced`, `performance`, `lowend` |
+| `/tntopt bench [power] [runs]` | Read-only benchmark at your position: vanilla-style vs our algorithms (time, world reads, crater) |
 
 Permission: `tntoptimizer.admin` (default: op)
 
@@ -184,7 +185,7 @@ MIT
 | **Paper** | `TNTOptimizer-Paper-x.y.z.jar` | sunucunun `plugins/` klasörü |
 | **Fabric** | `TNTOptimizer-Fabric-x.y.z.jar` | `mods/` klasörü (sunucu veya istemci) |
 
-> Paper 1.21.x için deneysel derlemeler *Checks* iş akışında (GitHub Actions artifact) üretilir ve henüz doğrulanmamıştır.
+> Deneysel derlemeler (Paper/Fabric 1.21.x, Folia, NeoForge 26.1.2) release'lere eklenebilir; henüz doğrulanmadı. Folia sürümü sadedir: GUI, gruplama, birleştirme ve uyum yok.
 
 ### 🔧 Kurulum
 
@@ -224,6 +225,7 @@ MIT
 | `/tntopt stats` | İstatistikleri gösterir |
 | `/tntopt debug` | Teşhis: tick süreleri, kuyruklar, TPS |
 | `/tntopt preset <name>` | Ön ayar uygular: `vanilla`, `balanced`, `performance`, `lowend` |
+| `/tntopt bench [power] [runs]` | Bulunduğun yerde (dünyayı değiştirmeden) kıyaslama: vanilla tarzı ve bizim algoritmalar (süre, okuma, krater) |
 
 Yetki: `tntoptimizer.admin` (varsayılan: op)
 
@@ -326,7 +328,7 @@ Auf der [Releases](../../releases)-Seite gibt es zwei getrennte Versionen:
 | **Paper** | `TNTOptimizer-Paper-x.y.z.jar` | Ordner `plugins/` des Servers |
 | **Fabric** | `TNTOptimizer-Fabric-x.y.z.jar` | Ordner `mods/` (Server oder Client) |
 
-> Experimentelle Builds für Paper 1.21.x erzeugt der *Checks*-Workflow (GitHub-Actions-Artefakte); sie sind noch nicht verifiziert.
+> Experimentelle Builds (Paper/Fabric 1.21.x, Folia, NeoForge 26.1.2) können den Releases beigefügt sein; sie sind noch nicht verifiziert. Folia ist ein reduzierter Build: keine GUI, Gruppierung, Zusammenführung oder Anpassung.
 
 ### 🔧 Installation
 
@@ -366,6 +368,7 @@ In einem internen Test (flaches Gelände, Stärke 4) sanken die Weltzugriffe von
 | `/tntopt stats` | Zeigt Statistiken |
 | `/tntopt debug` | Diagnose: Tick-Zeiten, Warteschlangen, TPS |
 | `/tntopt preset <name>` | Wendet ein Preset an: `vanilla`, `balanced`, `performance`, `lowend` |
+| `/tntopt bench [power] [runs]` | Schreibgeschützter Benchmark an deiner Position: Vanilla-Stil vs. unsere Algorithmen (Zeit, Lesezugriffe, Krater) |
 
 Berechtigung: `tntoptimizer.admin` (Standard: OP)
 
@@ -468,7 +471,7 @@ En la página de [Releases](../../releases) hay dos versiones separadas:
 | **Paper** | `TNTOptimizer-Paper-x.y.z.jar` | carpeta `plugins/` del servidor |
 | **Fabric** | `TNTOptimizer-Fabric-x.y.z.jar` | carpeta `mods/` (servidor o cliente) |
 
-> Las compilaciones experimentales para Paper 1.21.x las genera el flujo *Checks* (artefactos de GitHub Actions) y aún no están verificadas.
+> Las compilaciones experimentales (Paper/Fabric 1.21.x, Folia, NeoForge 26.1.2) pueden adjuntarse a los releases; aún no están verificadas. Folia es una versión reducida: sin GUI, agrupación, fusión ni adaptación.
 
 ### 🔧 Instalación
 
@@ -508,6 +511,7 @@ En una prueba interna (terreno plano, potencia 4) las lecturas del mundo bajaron
 | `/tntopt stats` | Muestra estadísticas |
 | `/tntopt debug` | Diagnóstico: tiempos de tick, colas, TPS |
 | `/tntopt preset <name>` | Aplica un preajuste: `vanilla`, `balanced`, `performance`, `lowend` |
+| `/tntopt bench [power] [runs]` | Benchmark de solo lectura en tu posición: estilo vanilla frente a nuestros algoritmos (tiempo, lecturas, cráter) |
 
 Permiso: `tntoptimizer.admin` (por defecto: op)
 
@@ -610,7 +614,7 @@ MIT
 | **Paper** | `TNTOptimizer-Paper-x.y.z.jar` | папка `plugins/` сервера |
 | **Fabric** | `TNTOptimizer-Fabric-x.y.z.jar` | папка `mods/` (сервер или клиент) |
 
-> Экспериментальные сборки для Paper 1.21.x создаёт workflow *Checks* (артефакты GitHub Actions); они пока не проверены.
+> Экспериментальные сборки (Paper/Fabric 1.21.x, Folia, NeoForge 26.1.2) могут прилагаться к релизам; они пока не проверены. Folia — урезанная сборка: без GUI, группировки, объединения и адаптации.
 
 ### 🔧 Установка
 
@@ -650,6 +654,7 @@ MIT
 | `/tntopt stats` | Показывает статистику |
 | `/tntopt debug` | Диагностика: время тиков, очереди, TPS |
 | `/tntopt preset <name>` | Применяет пресет: `vanilla`, `balanced`, `performance`, `lowend` |
+| `/tntopt bench [power] [runs]` | Тест только для чтения на вашей позиции: ванильный стиль против наших алгоритмов (время, чтения, кратер) |
 
 Право: `tntoptimizer.admin` (по умолчанию: оператор)
 

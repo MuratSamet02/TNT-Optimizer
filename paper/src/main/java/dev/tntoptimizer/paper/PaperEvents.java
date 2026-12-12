@@ -10,11 +10,11 @@ import java.lang.reflect.Constructor;
 import java.util.List;
 
 /** EntityExplodeEvent oluşturucusu API sürümüne göre değişebildiği için yansıma ile bulunur. */
-final class PaperEvents {
+public final class PaperEvents {
 
     private PaperEvents() {}
 
-    static EntityExplodeEvent explode(Entity what, Location loc, List<Block> blocks, float yield) {
+    public static EntityExplodeEvent explode(Entity what, Location loc, List<Block> blocks, float yield) {
         try {
             for (Constructor<?> c : EntityExplodeEvent.class.getConstructors()) {
                 Class<?>[] t = c.getParameterTypes();

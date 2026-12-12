@@ -1,5 +1,11 @@
 # Changelog / Değişiklik günlüğü
 
+## 1.2.0 — Kanıt komutu ve yeni platformlar (deneysel)
+- `/tntopt bench [güç] [tekrar]`: dünyayı değiştirmeden, bulunduğun yerde vanilla tarzı hesap ile `RAY_CACHE` / `WAVEFRONT` karşılaştırması (süre, dünya okuma sayısı, krater)
+- Çekirdek testi: `RAY_CACHE`, vanilla ışın hesabıyla birebir aynı sonucu veriyor; dünya okumasını ~2-3 kat azaltıyor
+- **NeoForge 26.1.2** deneysel modül (`neoforge`, yalnızca `-Pneoforge=true`) ve ayrı pre-release
+- **Folia** deneysel sade eklenti (`paperfolia`, yalnızca `-Pfolia=true`): bölge-farkında motor; GUI, gruplama, birleştirme, otomatik uyum yok
+
 ## 1.1.3 — Release akışı
 - Her yüklemede yalnızca **bir Paper** ve **bir Fabric** release'i kalır; eskileri otomatik silinir, en yenisi konur
 - Sürüm numarası release adında, etiketinde (`paper-vX.Y.Z`, `fabric-vX.Y.Z`), açıklamasında ve jar adlarında yer alır
