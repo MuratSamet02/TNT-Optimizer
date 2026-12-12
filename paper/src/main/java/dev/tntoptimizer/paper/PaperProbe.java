@@ -5,6 +5,7 @@ import dev.tntoptimizer.core.ExplosionCore;
 import dev.tntoptimizer.core.LongSet;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.data.Waterlogged;
 
 /** Paper dünyasını çekirdeğe bağlar. Yüklenmemiş chunk'lar asla yüklenmez (sert duvar sayılır). */
 final class PaperProbe implements BlockProbe {
@@ -12,6 +13,9 @@ final class PaperProbe implements BlockProbe {
     private static final Material[] MATS = Material.values();
     private static final float[] RES = new float[MATS.length];
     private static final boolean[] KNOWN = new boolean[MATS.length];
+
+    private static final boolean[] WL_KNOWN = new boolean[MATS.length];
+    private static final boolean[] WL = new boolean[MATS.length];
 
     private final World world;
     private final LongSet overlay;
@@ -53,11 +57,38 @@ final class PaperProbe implements BlockProbe {
         return RES[o];
     }
 
+    /** Vanilla: bloktaki akışkan (su) direnci 100'dür; blok ve akışkandan büyüğü alınır. */
+    private static boolean waterloggable(Material m) {
+        int o = m.ordinal();
+        if (!WL_KNOWN[o]) {
+            boolean w;
+            try {
+                w = m.isBlock() && m.createBlockData() instanceof Waterlogged;
+            } catch (Throwable t) {
+                w = false;
+            }
+            WL[o] = w;
+            WL_KNOWN[o] = true;
+        }
+        return WL[o];
+    }
+
+    private static boolean alwaysWater(Material m) {
+        return m == Material.SEAGRASS || m == Material.TALL_SEAGRASS || m == Material.KELP
+                || m == Material.KELP_PLANT || m == Material.BUBBLE_COLUMN;
+    }
+
     @Override
     public float resistance(int x, int y, int z) {
         if (!chunkLoaded(x, z)) return Float.POSITIVE_INFINITY;
         if (!overlay.isEmpty() && overlay.contains(ExplosionCore.pack(x, y, z))) return Float.NaN;
-        return res(world.getType(x, y, z));
+        Material m = world.getType(x, y, z);
+        float r = res(m);
+        if (alwaysWater(m)) return Math.max(r, 100f);
+        if (waterloggable(m) && world.getBlockData(x, y, z) instanceof Waterlogged wl && wl.isWaterlogged()) {
+            return Math.max(r, 100f);
+        }
+        return r;
     }
 
     @Override

@@ -4,7 +4,8 @@
   "package": "dev.tntoptimizer.fabric.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "ParticleEngineMixin"
+    "ParticleEngineMixin",
+    "EntityRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0

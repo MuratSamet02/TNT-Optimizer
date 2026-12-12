@@ -1,6 +1,5 @@
 package dev.tntoptimizer.paper;
 
-import dev.tntoptimizer.core.Algorithm;
 import dev.tntoptimizer.core.CoreStats;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -25,8 +24,10 @@ import java.util.List;
 public final class SettingsGui implements Listener {
 
     private static final int S_ENABLED = 10, S_ENGINE = 11, S_ALGO = 12, S_AUTO = 13, S_BPT = 14,
-            S_DROP = 15, S_EPT = 16, S_EFFECT = 19, S_FIRE = 20, S_DAMAGE = 21, S_MERGE = 22,
-            S_TNTONLY = 23, S_STATS = 31, S_RESET = 32;
+            S_DROP = 15, S_EPT = 16,
+            S_EFFECT = 19, S_FIRE = 20, S_DAMAGE = 21, S_MERGEDROP = 22, S_TNTONLY = 23, S_ADAPTIVE = 24, S_DENSE = 25,
+            S_DTHRESH = 28, S_CELL = 29, S_MERGETNT = 30, S_MERGEMIN = 31,
+            S_STATS = 49, S_RESET = 50;
 
     private final PaperSettings s;
     private final Explosions ex;
@@ -47,7 +48,7 @@ public final class SettingsGui implements Listener {
 
     public void open(Player p) {
         Holder h = new Holder();
-        h.inv = Bukkit.createInventory(h, 36, Component.text("TNT Optimizer", NamedTextColor.DARK_RED));
+        h.inv = Bukkit.createInventory(h, 54, Component.text("TNT Optimizer", NamedTextColor.DARK_RED));
         render(h.inv);
         p.openInventory(h.inv);
     }
@@ -57,8 +58,7 @@ public final class SettingsGui implements Listener {
         for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, filler);
 
         inv.setItem(S_ENABLED, toggle(s.enabled, "Optimizasyon", "Tüm eklentiyi açar/kapatır"));
-        inv.setItem(S_ENGINE, toggle(s.engine, "Hızlı motor",
-                "Kapalıyken vanilla patlama çalışır", "Hiçbir patlama iptal edilmez"));
+        inv.setItem(S_ENGINE, toggle(s.engine, "Hızlı motor", "Kapalıyken vanilla patlama çalışır", "Hiçbir patlama iptal edilmez"));
         inv.setItem(S_ALGO, item(Material.REDSTONE, "Algoritma: " + s.algorithm, NamedTextColor.GOLD,
                 "AUTO: küçükte WAVEFRONT, büyükte RAY_CACHE", "WAVEFRONT: en hızlı (krater yaklaşık)",
                 "RAY_CACHE: vanilla ile aynı krater", "Tıkla: sıradaki"));
@@ -66,23 +66,35 @@ public final class SettingsGui implements Listener {
                 "Bu güce kadar WAVEFRONT kullanılır", "Sol: +1  Sağ: -1"));
         inv.setItem(S_BPT, item(Material.TNT, "Blok kaldırma: " + s.blocksPerTick + " / tick", NamedTextColor.GOLD,
                 "Dev patlamalar bu hızla tick'lere yayılır", "Sol: +5000  Sağ: -5000  Shift: x10"));
-        inv.setItem(S_DROP, item(Material.DROPPER, "Drop oranı: %" + s.dropPercent, NamedTextColor.GOLD,
-                "Sol: +10  Sağ: -10"));
+        inv.setItem(S_DROP, item(Material.DROPPER, "Drop oranı: %" + s.dropPercent, NamedTextColor.GOLD, "Sol: +10  Sağ: -10"));
         inv.setItem(S_EPT, item(Material.CLOCK,
                 "Patlama bütçesi: " + (s.explosionsPerTick == 0 ? "Sınırsız" : s.explosionsPerTick + " / tick"),
                 NamedTextColor.GOLD, "Fazlası iptal edilmez, sonraki tick'e ertelenir", "Sol: +10  Sağ: -10  Shift: x10"));
+
         inv.setItem(S_EFFECT, item(Material.FIREWORK_STAR, "Ses/partikül: " + s.effectsPerTick + " / tick",
                 NamedTextColor.GOLD, "İstemci FPS'ini korur", "Sol: +1  Sağ: -1"));
         inv.setItem(S_FIRE, toggle(s.fire, "Yangın", "Patlama yangın çıkarsın"));
         inv.setItem(S_DAMAGE, toggle(s.damageEntities, "Hasar ve itme", "Canlılara hasar + knockback"));
-        inv.setItem(S_MERGE, toggle(s.mergeDrops, "Drop birleştirme", "Aynı yerdeki droplar tek yığın"));
+        inv.setItem(S_MERGEDROP, toggle(s.mergeDrops, "Drop birleştirme", "Aynı yerdeki droplar tek yığın"));
         inv.setItem(S_TNTONLY, toggle(s.tntOnly, "Sadece TNT", "Kapalıysa tüm patlamalar etkilenir"));
+        inv.setItem(S_ADAPTIVE, toggle(s.adaptive, "Otomatik uyum", "TPS düşünce gruplama sertleşir,", "bütçeler küçülür; toparlanınca geri döner"));
+        inv.setItem(S_DENSE, toggle(s.denseGrouping, "Yoğun patlama gruplama", "Eşik aşılınca yakın patlamalar", "tek yığın patlama olarak hesaplanır"));
+
+        inv.setItem(S_DTHRESH, item(Material.COMPARATOR, "Gruplama eşiği: " + s.denseThreshold + " patlama/tick",
+                NamedTextColor.GOLD, "Altında birebir vanilla yolu çalışır", "Sol: +2  Sağ: -2  Shift: x5"));
+        inv.setItem(S_CELL, item(Material.SPYGLASS, "Grup hücresi: " + s.groupCell + " blok", NamedTextColor.GOLD,
+                "Büyük = daha sert gruplama", "Sol: +0.5  Sağ: -0.5"));
+        inv.setItem(S_MERGETNT, toggle(s.mergeTnt, "TNT birleştirme", "Konum/hız/fitili aynı TNT'ler", "tek entity olur (birebir sonuç)"));
+        inv.setItem(S_MERGEMIN, item(Material.HOPPER, "Birleştirme başlangıcı: " + s.mergeMin + " TNT", NamedTextColor.GOLD,
+                "Bu kadar TNT olunca tarama başlar", "Sol: +8  Sağ: -8  Shift: x8"));
 
         inv.setItem(S_STATS, item(Material.PAPER, "İstatistikler", NamedTextColor.AQUA,
                 "Hızlı motor patlaması: " + ex.fastCount,
+                "Gruplanan patlama: " + ex.groupedCount,
+                "Birleştirilen TNT: " + ex.mergedCount + " (takipte: " + ex.trackedTnt() + ")",
                 "Ertelenen patlama: " + ex.deferredCount,
-                "Kaldırılan blok: " + ex.removedBlocks,
-                "Bekleyen blok grubu: " + ex.queueSize(),
+                "Kaldırılan blok: " + ex.removedBlocks + " (kuyruk: " + ex.queueSize() + ")",
+                "Uyum ölçeği: %" + Math.round(ex.scale() * 100) + "  |  TPS ≈ " + String.format("%.1f", ex.tps()),
                 "Ortalama hesap: " + String.format("%.0f", CoreStats.avgMicros()) + " µs"));
         inv.setItem(S_RESET, item(Material.BARRIER, "İstatistikleri sıfırla", NamedTextColor.RED, "Tıkla"));
     }
@@ -131,8 +143,14 @@ public final class SettingsGui implements Listener {
             case S_EFFECT -> s.effectsPerTick = (int) clamp(s.effectsPerTick + dir, 0, 100);
             case S_FIRE -> s.fire = !s.fire;
             case S_DAMAGE -> s.damageEntities = !s.damageEntities;
-            case S_MERGE -> s.mergeDrops = !s.mergeDrops;
+            case S_MERGEDROP -> s.mergeDrops = !s.mergeDrops;
             case S_TNTONLY -> s.tntOnly = !s.tntOnly;
+            case S_ADAPTIVE -> s.adaptive = !s.adaptive;
+            case S_DENSE -> s.denseGrouping = !s.denseGrouping;
+            case S_DTHRESH -> s.denseThreshold = (int) clamp(s.denseThreshold + dir * (big ? 10 : 2), 1, 500);
+            case S_CELL -> s.groupCell = clamp(s.groupCell + dir * 0.5f, 0.5f, 6f);
+            case S_MERGETNT -> s.mergeTnt = !s.mergeTnt;
+            case S_MERGEMIN -> s.mergeMin = (int) clamp(s.mergeMin + dir * (big ? 64 : 8), 2, 5000);
             case S_RESET -> ex.resetStats();
             default -> {
                 return;

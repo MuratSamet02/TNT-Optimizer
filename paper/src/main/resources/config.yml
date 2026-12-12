@@ -1,42 +1,53 @@
 # TNT Optimizer ayarları (oyun içinde /tntopt menüsünden de değiştirilebilir)
 
-# Genel açma/kapama
 enabled: true
-
-# Sadece TNT ve TNT'li vagonlar mı etkilensin? (false = tüm TNT benzeri patlamalar)
+# Sadece TNT ve TNT'li vagonlar (false = tüm TNT benzeri patlamalar)
 tnt-only: true
 
 # Hızlı patlama motoru: vanilla hesaplamasının yerini alır. Hiçbir patlama iptal edilmez.
-# false yaparsan vanilla patlama çalışır, sadece "explosions-per-tick" sıraya alma devrede kalır.
 engine: true
 
 # AUTO | WAVEFRONT | RAY_CACHE | VANILLA
-#  AUTO       : küçük patlamada WAVEFRONT, büyükte RAY_CACHE
-#  WAVEFRONT  : en hızlı, krater vanilla'ya yakın ama birebir aynı değil
-#  RAY_CACHE  : vanilla ile aynı mantık (birebir krater), daha az dünya okuması
 algorithm: AUTO
 auto-wavefront-max-power: 5.0
 resistance-factor: 1.0
 adaptive-rays: true
 
-# Blokların kaldırılma hızı (her tick). Çok büyük patlamalar birkaç tick'e yayılır,
-# böylece sunucu donmaz ve patlama yine de tam olarak gerçekleşir.
-blocks-per-tick: 40000
+# --- Otomatik uyum ---
+# Sunucu yorulunca (TPS düşünce) gruplama sertleşir, bütçeler küçülür; rahatlayınca eski haline döner.
+adaptive: true
 
-# Düşen eşya oranı (%). 100 = vanilla, 0 = hiç drop yok
+# --- Yoğun patlamaları gruplama ---
+# Aynı tick'te bu sayıdan fazla patlama olursa, sonrakiler yakın olanlarla gruplanır ve
+# sonraki tick'in başında tek patlama gibi hesaplanır (blok sonucu aynı, knockback toplanır).
+# Az sayıda patlama olduğunda hiçbir şey değişmez (birebir vanilla yolu).
+dense-grouping: true
+dense-threshold: 12
+# Gruplama hücresi (blok). Büyük = daha sert gruplama
+group-cell: 1.5
+
+# --- TNT birleştirme (birebir sonuç) ---
+# Konumu, hızı ve fitili AYNI olan TNT'ler tek entity olur; patlarken sayısı kadar patlama etkisi uygulanır.
+merge-tnt: true
+# Takip edilen TNT sayısı bu değere ulaşınca taramaya başla
+merge-min: 24
+
+# Blokların kaldırılma hızı (her tick). Çok büyük patlamalar birkaç tick'e yayılır.
+blocks-per-tick: 20000
 drop-percent: 100
-# Aynı yerdeki droplar tek yığın olarak düşürülür (entity sayısını azaltır)
 merge-drops: true
-
-# Patlama yangın çıkarsın mı?
 fire: false
-
-# Canlılara hasar ve itme (knockback) uygulansın mı?
 damage-entities: true
 
-# Tick başına en fazla kaç patlama hesaplansın? Fazlası iptal edilmez, SONRAKİ tick'e ertelenir.
-# 0 = sınırsız
+# Tick başına patlama bütçesi (0 = sınırsız). Fazlası iptal edilmez, sonraki tick'e ertelenir.
 explosions-per-tick: 0
-
-# Tick başına en fazla kaç patlama sesi/partikülü gösterilsin (istemci FPS'i için)
+# Tick başına ses/partikül sayısı (istemci FPS'i için)
 effects-per-tick: 6
+
+# --- Kararlılık ---
+# Eklentinin bir tick'te harcayabileceği en fazla süre (ms). Dev patlamalar bu süreye göre birkaç tick'e
+# yayılır; sunucu ana thread'i takılmaz (zaman aşımı / bağlantı kopması riski azalır).
+tick-time-budget-ms: 12
+# Patlamanın bir entity'ye verebileceği en yüksek hız (blok/tick). 0 = sınırsız.
+# Çok büyük TNT yığınlarında oyuncuların haritanın uzağına fırlayıp bağlantıyı boğmasını önler.
+max-velocity: 10.0

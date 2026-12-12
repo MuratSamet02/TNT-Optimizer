@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.tntoptimizer.fabric.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PrimedTntMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

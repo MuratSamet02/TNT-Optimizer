@@ -23,6 +23,13 @@ public final class TntConfig {
     public static boolean adaptiveRays = true;
     public static boolean reduceParticles = true;
     public static int particleBudget = 200;
+    public static boolean adaptive = true;
+    public static boolean mergeTnt = true;
+    public static int maxMergedExplosions = 128;
+    public static int particleCullDistance = 64;
+    public static boolean limitTntRender = true;
+    public static int tntRenderBudget = 150;
+    public static int tntRenderDistance = 64;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -35,6 +42,42 @@ public final class TntConfig {
         boolean adaptiveRays = true;
         boolean reduceParticles = true;
         int particleBudget = 200;
+        boolean adaptive = true;
+        boolean mergeTnt = true;
+        int maxMergedExplosions = 128;
+        int particleCullDistance = 64;
+        boolean limitTntRender = true;
+        int tntRenderBudget = 150;
+        int tntRenderDistance = 64;
+    }
+
+    public static final String[] PRESETS = {"Birebir vanilla", "Dengeli", "Performans", "Düşük sistem"};
+    public static int preset = 1;
+
+    /** 0 = birebir vanilla, 1 = dengeli, 2 = performans, 3 = düşük sistem. Kaydetmek çağıranın işidir. */
+    public static void applyPreset(int i) {
+        preset = Math.floorMod(i, PRESETS.length);
+        switch (preset) {
+            case 0 -> {
+                algorithm = Algorithm.RAY_CACHE; adaptive = false; mergeTnt = true;
+                reduceParticles = false; limitTntRender = false;
+            }
+            case 1 -> {
+                algorithm = Algorithm.AUTO; autoMaxPower = 5f; adaptive = true; mergeTnt = true;
+                reduceParticles = true; particleBudget = 200; particleCullDistance = 64;
+                limitTntRender = true; tntRenderBudget = 150; tntRenderDistance = 64;
+            }
+            case 2 -> {
+                algorithm = Algorithm.AUTO; autoMaxPower = 8f; adaptive = true; mergeTnt = true;
+                reduceParticles = true; particleBudget = 100; particleCullDistance = 48;
+                limitTntRender = true; tntRenderBudget = 100; tntRenderDistance = 48;
+            }
+            default -> {
+                algorithm = Algorithm.WAVEFRONT; autoMaxPower = 8f; adaptive = true; mergeTnt = true;
+                reduceParticles = true; particleBudget = 50; particleCullDistance = 32;
+                limitTntRender = true; tntRenderBudget = 50; tntRenderDistance = 32;
+            }
+        }
     }
 
     private TntConfig() {}
@@ -49,6 +92,14 @@ public final class TntConfig {
         p.autoMaxPower = autoMaxPower;
         p.resistanceFactor = resistanceFactor;
         p.adaptiveRays = adaptiveRays;
+        if (adaptive) {
+            float sc = ExplosionHook.scale();
+            if (sc < 1f) {
+                // sunucu yorulunca daha ucuz yönteme (WAVEFRONT) daha büyük güçlerde de geç
+                p.autoMaxPower = Math.min(24f, autoMaxPower + (24f - autoMaxPower) * (1f - sc) * 0.6f);
+                if (sc < 0.5f) p.adaptiveRays = false;
+            }
+        }
         return p;
     }
 
@@ -69,6 +120,13 @@ public final class TntConfig {
             adaptiveRays = d.adaptiveRays;
             reduceParticles = d.reduceParticles;
             particleBudget = Math.max(10, d.particleBudget);
+            adaptive = d.adaptive;
+            mergeTnt = d.mergeTnt;
+            maxMergedExplosions = Math.max(1, Math.min(1000, d.maxMergedExplosions));
+            particleCullDistance = Math.max(0, d.particleCullDistance);
+            limitTntRender = d.limitTntRender;
+            tntRenderBudget = Math.max(10, d.tntRenderBudget);
+            tntRenderDistance = Math.max(16, d.tntRenderDistance);
         } catch (Exception e) {
             System.err.println("[TNTOptimizer] Ayar dosyası okunamadı, varsayılanlar kullanılıyor: " + e);
         }
@@ -84,6 +142,13 @@ public final class TntConfig {
         d.adaptiveRays = adaptiveRays;
         d.reduceParticles = reduceParticles;
         d.particleBudget = particleBudget;
+        d.adaptive = adaptive;
+        d.mergeTnt = mergeTnt;
+        d.maxMergedExplosions = maxMergedExplosions;
+        d.particleCullDistance = particleCullDistance;
+        d.limitTntRender = limitTntRender;
+        d.tntRenderBudget = tntRenderBudget;
+        d.tntRenderDistance = tntRenderDistance;
         try (Writer w = Files.newBufferedWriter(file(), StandardCharsets.UTF_8)) {
             GSON.toJson(d, w);
         } catch (Exception e) {

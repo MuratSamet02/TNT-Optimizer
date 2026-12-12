@@ -15,6 +15,12 @@ public final class PaperSettings {
     public float autoMaxPower;
     public float resistanceFactor;
     public boolean adaptiveRays;
+    public boolean adaptive;
+    public boolean denseGrouping;
+    public int denseThreshold;
+    public float groupCell;
+    public boolean mergeTnt;
+    public int mergeMin;
     public int blocksPerTick;
     public int dropPercent;
     public boolean mergeDrops;
@@ -22,6 +28,8 @@ public final class PaperSettings {
     public boolean damageEntities;
     public int explosionsPerTick;
     public int effectsPerTick;
+    public int tickBudgetMs;
+    public float maxVelocity;
 
     public PaperSettings(TntOptimizerPlugin plugin) {
         this.plugin = plugin;
@@ -37,13 +45,21 @@ public final class PaperSettings {
         autoMaxPower = (float) Math.max(1.0, Math.min(24.0, c.getDouble("auto-wavefront-max-power", 5.0)));
         resistanceFactor = (float) Math.max(0.1, Math.min(10.0, c.getDouble("resistance-factor", 1.0)));
         adaptiveRays = c.getBoolean("adaptive-rays", true);
-        blocksPerTick = Math.max(500, c.getInt("blocks-per-tick", 40000));
+        adaptive = c.getBoolean("adaptive", true);
+        denseGrouping = c.getBoolean("dense-grouping", true);
+        denseThreshold = Math.max(1, Math.min(500, c.getInt("dense-threshold", 12)));
+        groupCell = (float) Math.max(0.5, Math.min(6.0, c.getDouble("group-cell", 1.5)));
+        mergeTnt = c.getBoolean("merge-tnt", true);
+        mergeMin = Math.max(2, c.getInt("merge-min", 24));
+        blocksPerTick = Math.max(500, c.getInt("blocks-per-tick", 20000));
         dropPercent = Math.max(0, Math.min(100, c.getInt("drop-percent", 100)));
         mergeDrops = c.getBoolean("merge-drops", true);
         fire = c.getBoolean("fire", false);
         damageEntities = c.getBoolean("damage-entities", true);
         explosionsPerTick = Math.max(0, c.getInt("explosions-per-tick", 0));
         effectsPerTick = Math.max(0, c.getInt("effects-per-tick", 6));
+        tickBudgetMs = Math.max(2, Math.min(40, c.getInt("tick-time-budget-ms", 12)));
+        maxVelocity = (float) Math.max(0.0, c.getDouble("max-velocity", 10.0));
     }
 
     public void save() {
@@ -55,6 +71,12 @@ public final class PaperSettings {
         c.set("auto-wavefront-max-power", autoMaxPower);
         c.set("resistance-factor", resistanceFactor);
         c.set("adaptive-rays", adaptiveRays);
+        c.set("adaptive", adaptive);
+        c.set("dense-grouping", denseGrouping);
+        c.set("dense-threshold", denseThreshold);
+        c.set("group-cell", groupCell);
+        c.set("merge-tnt", mergeTnt);
+        c.set("merge-min", mergeMin);
         c.set("blocks-per-tick", blocksPerTick);
         c.set("drop-percent", dropPercent);
         c.set("merge-drops", mergeDrops);
@@ -62,7 +84,38 @@ public final class PaperSettings {
         c.set("damage-entities", damageEntities);
         c.set("explosions-per-tick", explosionsPerTick);
         c.set("effects-per-tick", effectsPerTick);
+        c.set("tick-time-budget-ms", tickBudgetMs);
+        c.set("max-velocity", maxVelocity);
         plugin.saveConfig();
+    }
+
+    /** @return ön ayar tanınırsa true. Kaydetmek çağıranın işidir. */
+    public boolean applyPreset(String name) {
+        switch (name.toLowerCase()) {
+            case "vanilla" -> { // birebir vanilla krateri, gruplama yok
+                algorithm = Algorithm.RAY_CACHE; adaptive = false; denseGrouping = false;
+                mergeTnt = true; blocksPerTick = 20000; tickBudgetMs = 12; effectsPerTick = 6;
+            }
+            case "balanced" -> {
+                algorithm = Algorithm.AUTO; autoMaxPower = 5f; adaptive = true; denseGrouping = true;
+                denseThreshold = 12; groupCell = 1.5f; mergeTnt = true; mergeMin = 24;
+                blocksPerTick = 20000; tickBudgetMs = 12; effectsPerTick = 6;
+            }
+            case "performance" -> {
+                algorithm = Algorithm.AUTO; autoMaxPower = 8f; adaptive = true; denseGrouping = true;
+                denseThreshold = 6; groupCell = 2.5f; mergeTnt = true; mergeMin = 16;
+                blocksPerTick = 15000; tickBudgetMs = 10; effectsPerTick = 3;
+            }
+            case "lowend" -> {
+                algorithm = Algorithm.WAVEFRONT; autoMaxPower = 8f; adaptive = true; denseGrouping = true;
+                denseThreshold = 3; groupCell = 3.0f; mergeTnt = true; mergeMin = 8;
+                blocksPerTick = 8000; tickBudgetMs = 8; effectsPerTick = 2;
+            }
+            default -> {
+                return false;
+            }
+        }
+        return true;
     }
 
     public Params params() {

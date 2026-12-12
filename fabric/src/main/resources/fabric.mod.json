@@ -3,9 +3,10 @@
   "id": "tntoptimizer",
   "version": "${version}",
   "name": "TNT Optimizer",
-  "description": "Çok hızlı TNT patlama hesaplaması, dev patlamalar için. Mod Menu ayar ekranı ve istemci partikül sınırı içerir.",
+  "description": "Dev TNT patlamaları için hızlı hesaplama, özdeş TNT birleştirme, otomatik uyum, istemci FPS sınırları ve Mod Menu ayar ekranı.",
   "authors": ["TNT Optimizer"],
   "license": "MIT",
+  "icon": "assets/tntoptimizer/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": ["dev.tntoptimizer.fabric.TntOptimizerMod"],
@@ -13,6 +14,7 @@
   },
   "mixins": [
     "tntoptimizer.mixins.json",
+    "tntoptimizer.entity.mixins.json",
     { "config": "tntoptimizer.client.mixins.json", "environment": "client" }
   ],
   "depends": {

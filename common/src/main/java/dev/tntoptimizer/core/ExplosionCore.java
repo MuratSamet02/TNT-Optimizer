@@ -47,9 +47,7 @@ public final class ExplosionCore {
         if (prm.algorithm == Algorithm.VANILLA) return null;
         if (!(power > 0f)) return new LongSet();
 
-        Algorithm a = prm.algorithm;
-        if (a == Algorithm.AUTO) a = power <= prm.autoMaxPower ? Algorithm.WAVEFRONT : Algorithm.RAY_CACHE;
-        if (a == Algorithm.WAVEFRONT && power > WAVEFRONT_HARD_LIMIT) a = Algorithm.RAY_CACHE;
+        Algorithm a = resolve(power, prm);
 
         long t0 = System.nanoTime();
         LongSet r = a == Algorithm.WAVEFRONT
@@ -57,6 +55,14 @@ public final class ExplosionCore {
                 : rays(p, cx, cy, cz, power, includeAir, rnd, gridFor(power, prm.adaptiveRays));
         CoreStats.record(System.nanoTime() - t0, r.size());
         return r;
+    }
+
+    /** AUTO dahil, gerçekte kullanılacak algoritmayı (WAVEFRONT veya RAY_CACHE) döndürür. */
+    public static Algorithm resolve(float power, Params prm) {
+        Algorithm a = prm.algorithm;
+        if (a == Algorithm.AUTO) a = power <= prm.autoMaxPower ? Algorithm.WAVEFRONT : Algorithm.RAY_CACHE;
+        if (a == Algorithm.WAVEFRONT && power > WAVEFRONT_HARD_LIMIT) a = Algorithm.RAY_CACHE;
+        return a;
     }
 
     static int gridFor(float power, boolean adaptive) {

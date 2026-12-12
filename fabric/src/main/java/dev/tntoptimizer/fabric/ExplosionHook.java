@@ -1,5 +1,6 @@
 package dev.tntoptimizer.fabric;
 
+import dev.tntoptimizer.core.AdaptiveController;
 import dev.tntoptimizer.core.Algorithm;
 import dev.tntoptimizer.core.BlockProbe;
 import dev.tntoptimizer.core.ExplosionCore;
@@ -23,6 +24,31 @@ public final class ExplosionHook {
 
     private static boolean failed;
 
+    private static final AdaptiveController CONTROLLER = new AdaptiveController(0.15f);
+    private static long lastGameTime = -1;
+    private static long lastNanos;
+
+    public static float scale() {
+        return CONTROLLER.scale();
+    }
+
+    public static int scalePercent() {
+        return Math.round(CONTROLLER.scale() * 100f);
+    }
+
+    /** Patlama olan tick'lerde gerçek tick süresini ölçer (ek API gerektirmez). */
+    private static void observe(ServerLevel level) {
+        long gt = level.getGameTime();
+        if (gt == lastGameTime) return;
+        long now = System.nanoTime();
+        if (lastGameTime >= 0) {
+            long dt = gt - lastGameTime;
+            if (dt > 0 && dt <= 4) CONTROLLER.onTickInterval((now - lastNanos) / 1e6 / dt);
+        }
+        lastGameTime = gt;
+        lastNanos = now;
+    }
+
     private ExplosionHook() {}
 
     /** @return konum listesi; null ise vanilla çalışsın. */
@@ -35,6 +61,7 @@ public final class ExplosionHook {
             if (t != EntityType.TNT && t != EntityType.TNT_MINECART) return null;
         }
         try {
+            if (TntConfig.adaptive) observe(level);
             McProbe probe = new McProbe(level, calc, self);
             LongSet set = ExplosionCore.compute(probe, c.x, c.y, c.z, radius, fire,
                     () -> level.getRandom().nextFloat(), TntConfig.params());
