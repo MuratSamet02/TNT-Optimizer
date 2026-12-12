@@ -3,8 +3,11 @@ name: Build & Release
 # Her push'ta (main) yalnızca İKİ release kalır: "Paper vX.Y.Z" ve "Fabric vX.Y.Z".
 # Eski release'ler (paper-* / fabric-* etiketliler) otomatik silinir, yerine en yenisi konur.
 # Sürüm numarası gradle.properties içindeki `version` değerinden okunur.
-# Ana jar (26.1.2) her zaman eklenir. Eski sürüm (1.21.x) jar'ları DENEYSEL olarak, derlenebildikleri
-# kadarıyla aynı release'e ek dosya olarak eklenir; biri derlenmezse release yine de oluşur.
+# Ana jar (26.1.2) her zaman eklenir. DENEYSEL jar'lar derlenebildikleri kadarıyla eklenir:
+#   Paper release  -> Paper 1.21.x + Folia
+#   Fabric release -> Fabric 1.21.x
+#   NeoForge release (yalnızca derlenirse oluşur)
+# Biri derlenmezse release yine de oluşur.
 # Derlemeler başarısız olursa hiçbir şey silinmez (mevcut release'ler korunur).
 
 on:
@@ -57,11 +60,24 @@ jobs:
           done
           rm -f fabric121/build/libs/*-dev.jar fabric121/build/libs/*-sources.jar || true
 
+      - name: NeoForge derle (deneysel)
+        continue-on-error: true
+        run: |
+          gradle :neoforge:build -Pneoforge=true --stacktrace \
+            || echo "::warning title=NeoForge derlenemedi::Deneysel derleme basarisiz, release olusturulmayacak"
+          rm -f neoforge/build/libs/*-sources.jar || true
+
+      - name: Folia derle (deneysel)
+        continue-on-error: true
+        run: |
+          gradle :paperfolia:build -Pfolia=true --stacktrace \
+            || echo "::warning title=Folia derlenemedi::Deneysel derleme basarisiz, release'e eklenmeyecek"
+
       - name: Derleme özeti
         if: always()
         run: |
           echo "### Üretilen jar'lar (v${VERSION})" >> "$GITHUB_STEP_SUMMARY"
-          for f in paper/build/libs/*.jar fabric/build/libs/*.jar paper121/build/libs/*.jar fabric121/build/libs/*.jar; do
+          for f in paper/build/libs/*.jar fabric/build/libs/*.jar paper121/build/libs/*.jar fabric121/build/libs/*.jar neoforge/build/libs/*.jar paperfolia/build/libs/*.jar; do
             [ -f "$f" ] && echo "- \`$f\`" >> "$GITHUB_STEP_SUMMARY" || true
           done
 
@@ -69,7 +85,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for prefix in paper fabric; do
+          for prefix in paper fabric neoforge; do
             for tag in $(gh release list -R "$GITHUB_REPOSITORY" --limit 500 --json tagName --jq '.[].tagName' | grep "^${prefix}-" || true); do
               echo "Siliniyor: ${tag}"
               gh release delete "${tag}" -R "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
@@ -86,11 +102,13 @@ jobs:
             TNT Optimizer — **Paper** eklentisi · **v${{ env.VERSION }}** (build #${{ github.run_number }})
             - `TNTOptimizer-Paper-${{ env.VERSION }}.jar` → Minecraft **26.1.2** (ana sürüm)
             - `TNTOptimizer-Paper-1.21.x-${{ env.VERSION }}.jar` → eski sürümler, **deneysel** (doğrulanmadı)
+            - `TNTOptimizer-Folia-${{ env.VERSION }}.jar` → **Folia**, deneysel ve sade (GUI/gruplama/birleştirme yok)
 
             `plugins/` klasörüne at. Değişiklikler için `CHANGELOG.md` dosyasına bak.
           files: |
             paper/build/libs/TNTOptimizer-Paper-*.jar
             paper121/build/libs/TNTOptimizer-Paper-*.jar
+            paperfolia/build/libs/TNTOptimizer-Folia-*.jar
 
       - name: Fabric release
         uses: softprops/action-gh-release@v2
@@ -107,3 +125,19 @@ jobs:
           files: |
             fabric/build/libs/TNTOptimizer-Fabric-*.jar
             fabric121/build/libs/TNTOptimizer-Fabric-*.jar
+
+      - name: NeoForge release (deneysel, yalnızca derlendiyse)
+        if: ${{ hashFiles('neoforge/build/libs/*.jar') != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: neoforge-v${{ env.VERSION }}
+          name: NeoForge v${{ env.VERSION }} (deneysel)
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          body: |
+            TNT Optimizer — **NeoForge** modu · **v${{ env.VERSION }}** (build #${{ github.run_number }}) — **DENEYSEL, doğrulanmadı**
+            - `TNTOptimizer-NeoForge-${{ env.VERSION }}.jar` → Minecraft **26.1.2**
+
+            `mods/` klasörüne at. Ayar ekranı: mod listesinde "Config". Dosya: `config/tntoptimizer.json`.
+          files: |
+            neoforge/build/libs/TNTOptimizer-NeoForge-*.jar
