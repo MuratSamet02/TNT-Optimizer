@@ -4,7 +4,7 @@
 1. `gradle.properties` içindeki `version` değerini artır, `CHANGELOG.md`'yi güncelle.
 2. Çekirdek testleri (`checks.yml`) ve derlemeler yeşil mi?
 3. Sunucuda gerçek TNT düzeneğiyle dene, `/tntopt debug` çıktısında tick süreleri makul mü?
-4. `main`'e yükle → Paper ve Fabric release'leri otomatik oluşur.
+4. `main`'e yükle → eski `paper-*` / `fabric-*` release'leri silinir, yerine **Paper vX.Y.Z** ve **Fabric vX.Y.Z** oluşur (sürüm `gradle.properties`'ten okunur).
 
 ## Nerede yayınlanır?
 - **Modrinth** (Paper + Fabric ayrı dosya): `docs/MODRINTH.md` metni, ikon (`icon`), ekran görüntüleri.

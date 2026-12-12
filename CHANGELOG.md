@@ -1,6 +1,12 @@
 # Changelog / Değişiklik günlüğü
 
+## 1.1.3 — Release akışı
+- Her yüklemede yalnızca **bir Paper** ve **bir Fabric** release'i kalır; eskileri otomatik silinir, en yenisi konur
+- Sürüm numarası release adında, etiketinde (`paper-vX.Y.Z`, `fabric-vX.Y.Z`), açıklamasında ve jar adlarında yer alır
+- Derleme başarısız olursa mevcut release'ler silinmez
+
 ## [Yayınlanmamış / Unreleased]
+- Release'lere eski sürüm (1.21.x) jar'ları **deneysel** ek dosya olarak ekleniyor; derlenmeyenler uyarıyla atlanır
 - Çekirdek için bağımlılıksız otomatik test (`SelfTest`) ve CI kontrolü
 - Eski Paper (1.21.x) ve Fabric (1.21.x) için **deneysel** derlemeler (`paper121`, `fabric121`; yalnızca `-Plegacy=true` ile, ana derlemeyi etkilemez)
 - Ön ayarlar: `/tntopt preset <vanilla|balanced|performance|lowend>` ve Fabric ayar ekranında ön ayar düğmesi
