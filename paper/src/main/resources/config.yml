@@ -1,53 +1,64 @@
-# TNT Optimizer ayarları (oyun içinde /tntopt menüsünden de değiştirilebilir)
+# TNT Optimizer settings (can also be changed in game with /tntopt)
+
+# Language of messages and the menu: auto | en | tr | de | es | ru
+# "auto" = each player's client language (console: system language)
+language: auto
 
 enabled: true
-# Sadece TNT ve TNT'li vagonlar (false = tüm TNT benzeri patlamalar)
+# Only TNT and TNT minecarts (false = all TNT-like explosions)
 tnt-only: true
 
-# Hızlı patlama motoru: vanilla hesaplamasının yerini alır. Hiçbir patlama iptal edilmez.
+# Fast explosion engine: replaces vanilla's calculation. No explosion is ever cancelled.
 engine: true
 
 # AUTO | WAVEFRONT | RAY_CACHE | VANILLA
+#  AUTO       : WAVEFRONT for small blasts, RAY_CACHE for big ones
+#  WAVEFRONT  : fastest, crater close to vanilla but not identical
+#  RAY_CACHE  : same logic as vanilla (identical crater), far fewer world reads
 algorithm: AUTO
 auto-wavefront-max-power: 5.0
 resistance-factor: 1.0
 adaptive-rays: true
 
-# --- Otomatik uyum ---
-# Sunucu yorulunca (TPS düşünce) gruplama sertleşir, bütçeler küçülür; rahatlayınca eski haline döner.
+# --- Automatic adaptation ---
+# When the server gets tired (TPS drops) grouping gets stricter and budgets shrink; when it recovers, they relax.
 adaptive: true
 
-# --- Yoğun patlamaları gruplama ---
-# Aynı tick'te bu sayıdan fazla patlama olursa, sonrakiler yakın olanlarla gruplanır ve
-# sonraki tick'in başında tek patlama gibi hesaplanır (blok sonucu aynı, knockback toplanır).
-# Az sayıda patlama olduğunda hiçbir şey değişmez (birebir vanilla yolu).
+# --- Dense explosion grouping ---
+# When more than this many blasts happen in one tick, the extra ones are grouped with nearby ones and
+# computed together at the start of the next tick (same block result, knockback summed).
+# With few explosions nothing changes (exact vanilla path).
 dense-grouping: true
 dense-threshold: 12
-# Gruplama hücresi (blok). Büyük = daha sert gruplama
+# Grouping cell size in blocks. Larger = stricter grouping
 group-cell: 1.5
 
-# --- TNT birleştirme (birebir sonuç) ---
-# Konumu, hızı ve fitili AYNI olan TNT'ler tek entity olur; patlarken sayısı kadar patlama etkisi uygulanır.
+# --- TNT merging (exact result) ---
+# TNT with the same position, velocity and fuse becomes one entity; when it explodes, the merged count of blasts is applied.
 merge-tnt: true
-# Takip edilen TNT sayısı bu değere ulaşınca taramaya başla
+# Start scanning once this many TNT are tracked
 merge-min: 24
 
-# Blokların kaldırılma hızı (her tick). Çok büyük patlamalar birkaç tick'e yayılır.
+# Block removal speed (per tick). Huge blasts are spread over a few ticks.
 blocks-per-tick: 20000
 drop-percent: 100
 merge-drops: true
 fire: false
 damage-entities: true
 
-# Tick başına patlama bütçesi (0 = sınırsız). Fazlası iptal edilmez, sonraki tick'e ertelenir.
+# Max explosions computed per tick (0 = unlimited). The rest are NOT cancelled, only deferred to the next tick.
 explosions-per-tick: 0
-# Tick başına ses/partikül sayısı (istemci FPS'i için)
+# Max explosion sounds/particles per tick (protects client FPS)
 effects-per-tick: 6
 
-# --- Kararlılık ---
-# Eklentinin bir tick'te harcayabileceği en fazla süre (ms). Dev patlamalar bu süreye göre birkaç tick'e
-# yayılır; sunucu ana thread'i takılmaz (zaman aşımı / bağlantı kopması riski azalır).
+# --- Stability ---
+# Max time (ms) the plugin may use in one tick. Huge blasts are spread over more ticks so the main thread never stalls.
 tick-time-budget-ms: 12
-# Patlamanın bir entity'ye verebileceği en yüksek hız (blok/tick). 0 = sınırsız.
-# Çok büyük TNT yığınlarında oyuncuların haritanın uzağına fırlayıp bağlantıyı boğmasını önler.
+# Max velocity (blocks/tick) an explosion can give an entity. 0 = unlimited.
+# Prevents huge TNT stacks from launching players far away and flooding the connection.
 max-velocity: 10.0
+
+# --- Usage statistics (bStats) ---
+# 0 = off (nothing is sent). Put the plugin id you got from bstats.org here. Only effective in the bStats build;
+# server owners can disable it completely in plugins/bStats/config.yml.
+metrics-plugin-id: 0

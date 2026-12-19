@@ -1,6 +1,7 @@
 package dev.tntoptimizer.paper;
 
 import dev.tntoptimizer.core.CoreStats;
+import dev.tntoptimizer.core.I18n;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -19,15 +20,18 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-/** Oyun içi ayar menüsü: sol tık artır / sonraki, sağ tık azalt, Shift büyük adım. */
+/** Oyun içi ayar menüsü (çok dilli): sol tık artır / sonraki, sağ tık azalt, Shift büyük adım. */
 public final class SettingsGui implements Listener {
 
     private static final int S_ENABLED = 10, S_ENGINE = 11, S_ALGO = 12, S_AUTO = 13, S_BPT = 14,
             S_DROP = 15, S_EPT = 16,
             S_EFFECT = 19, S_FIRE = 20, S_DAMAGE = 21, S_MERGEDROP = 22, S_TNTONLY = 23, S_ADAPTIVE = 24, S_DENSE = 25,
-            S_DTHRESH = 28, S_CELL = 29, S_MERGETNT = 30, S_MERGEMIN = 31,
+            S_DTHRESH = 28, S_CELL = 29, S_MERGETNT = 30, S_MERGEMIN = 31, S_LANG = 32,
             S_STATS = 49, S_RESET = 50;
+
+    private static final String[] LANGS = {"auto", "en", "tr", "de", "es", "ru"};
 
     private final PaperSettings s;
     private final Explosions ex;
@@ -39,6 +43,7 @@ public final class SettingsGui implements Listener {
 
     private static final class Holder implements InventoryHolder {
         Inventory inv;
+        I18n.Lang lang = I18n.Lang.EN;
 
         @Override
         public Inventory getInventory() {
@@ -48,62 +53,75 @@ public final class SettingsGui implements Listener {
 
     public void open(Player p) {
         Holder h = new Holder();
+        h.lang = s.lang(p.locale());
         h.inv = Bukkit.createInventory(h, 54, Component.text("TNT Optimizer", NamedTextColor.DARK_RED));
-        render(h.inv);
+        render(h.inv, h.lang);
         p.openInventory(h.inv);
     }
 
-    private void render(Inventory inv) {
+    private static String t(I18n.Lang l, String key, Object... args) {
+        return I18n.t(l, key, args);
+    }
+
+    private static String f1(double v) {
+        return String.format(Locale.ROOT, "%.0f", v);
+    }
+
+    private void render(Inventory inv, I18n.Lang l) {
         ItemStack filler = item(Material.GRAY_STAINED_GLASS_PANE, " ", NamedTextColor.GRAY);
         for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, filler);
 
-        inv.setItem(S_ENABLED, toggle(s.enabled, "Optimizasyon", "Tüm eklentiyi açar/kapatır"));
-        inv.setItem(S_ENGINE, toggle(s.engine, "Hızlı motor", "Kapalıyken vanilla patlama çalışır", "Hiçbir patlama iptal edilmez"));
-        inv.setItem(S_ALGO, item(Material.REDSTONE, "Algoritma: " + s.algorithm, NamedTextColor.GOLD,
-                "AUTO: küçükte WAVEFRONT, büyükte RAY_CACHE", "WAVEFRONT: en hızlı (krater yaklaşık)",
-                "RAY_CACHE: vanilla ile aynı krater", "Tıkla: sıradaki"));
-        inv.setItem(S_AUTO, item(Material.COMPASS, "AUTO sınırı: güç ≤ " + s.autoMaxPower, NamedTextColor.GOLD,
-                "Bu güce kadar WAVEFRONT kullanılır", "Sol: +1  Sağ: -1"));
-        inv.setItem(S_BPT, item(Material.TNT, "Blok kaldırma: " + s.blocksPerTick + " / tick", NamedTextColor.GOLD,
-                "Dev patlamalar bu hızla tick'lere yayılır", "Sol: +5000  Sağ: -5000  Shift: x10"));
-        inv.setItem(S_DROP, item(Material.DROPPER, "Drop oranı: %" + s.dropPercent, NamedTextColor.GOLD, "Sol: +10  Sağ: -10"));
-        inv.setItem(S_EPT, item(Material.CLOCK,
-                "Patlama bütçesi: " + (s.explosionsPerTick == 0 ? "Sınırsız" : s.explosionsPerTick + " / tick"),
-                NamedTextColor.GOLD, "Fazlası iptal edilmez, sonraki tick'e ertelenir", "Sol: +10  Sağ: -10  Shift: x10"));
+        inv.setItem(S_ENABLED, toggle(l, s.enabled, "gui.enabled.name", "gui.enabled.l1"));
+        inv.setItem(S_ENGINE, toggle(l, s.engine, "gui.engine.name", "gui.engine.l1", "gui.engine.l2"));
+        inv.setItem(S_ALGO, item(Material.REDSTONE, t(l, "gui.algo.name", s.algorithm), NamedTextColor.GOLD,
+                t(l, "gui.algo.l1"), t(l, "gui.algo.l2"), t(l, "gui.algo.l3"), t(l, "gui.algo.l4")));
+        inv.setItem(S_AUTO, item(Material.COMPASS, t(l, "gui.auto.name", s.autoMaxPower), NamedTextColor.GOLD,
+                t(l, "gui.auto.l1"), t(l, "gui.step_pm1")));
+        inv.setItem(S_BPT, item(Material.TNT, t(l, "gui.bpt.name", s.blocksPerTick), NamedTextColor.GOLD,
+                t(l, "gui.bpt.l1"), t(l, "gui.bpt.l2")));
+        inv.setItem(S_DROP, item(Material.DROPPER, t(l, "gui.drop.name", s.dropPercent), NamedTextColor.GOLD,
+                t(l, "gui.step_pm10")));
+        String ept = s.explosionsPerTick == 0 ? t(l, "gui.unlimited") : t(l, "gui.per_tick", s.explosionsPerTick);
+        inv.setItem(S_EPT, item(Material.CLOCK, t(l, "gui.ept.name", ept), NamedTextColor.GOLD,
+                t(l, "gui.ept.l1"), t(l, "gui.ept.l2")));
 
-        inv.setItem(S_EFFECT, item(Material.FIREWORK_STAR, "Ses/partikül: " + s.effectsPerTick + " / tick",
-                NamedTextColor.GOLD, "İstemci FPS'ini korur", "Sol: +1  Sağ: -1"));
-        inv.setItem(S_FIRE, toggle(s.fire, "Yangın", "Patlama yangın çıkarsın"));
-        inv.setItem(S_DAMAGE, toggle(s.damageEntities, "Hasar ve itme", "Canlılara hasar + knockback"));
-        inv.setItem(S_MERGEDROP, toggle(s.mergeDrops, "Drop birleştirme", "Aynı yerdeki droplar tek yığın"));
-        inv.setItem(S_TNTONLY, toggle(s.tntOnly, "Sadece TNT", "Kapalıysa tüm patlamalar etkilenir"));
-        inv.setItem(S_ADAPTIVE, toggle(s.adaptive, "Otomatik uyum", "TPS düşünce gruplama sertleşir,", "bütçeler küçülür; toparlanınca geri döner"));
-        inv.setItem(S_DENSE, toggle(s.denseGrouping, "Yoğun patlama gruplama", "Eşik aşılınca yakın patlamalar", "tek yığın patlama olarak hesaplanır"));
+        inv.setItem(S_EFFECT, item(Material.FIREWORK_STAR, t(l, "gui.effect.name", s.effectsPerTick), NamedTextColor.GOLD,
+                t(l, "gui.effect.l1"), t(l, "gui.step_pm1")));
+        inv.setItem(S_FIRE, toggle(l, s.fire, "gui.fire.name", "gui.fire.l1"));
+        inv.setItem(S_DAMAGE, toggle(l, s.damageEntities, "gui.damage.name", "gui.damage.l1"));
+        inv.setItem(S_MERGEDROP, toggle(l, s.mergeDrops, "gui.mergedrop.name", "gui.mergedrop.l1"));
+        inv.setItem(S_TNTONLY, toggle(l, s.tntOnly, "gui.tntonly.name", "gui.tntonly.l1"));
+        inv.setItem(S_ADAPTIVE, toggle(l, s.adaptive, "gui.adaptive.name", "gui.adaptive.l1", "gui.adaptive.l2"));
+        inv.setItem(S_DENSE, toggle(l, s.denseGrouping, "gui.dense.name", "gui.dense.l1", "gui.dense.l2"));
 
-        inv.setItem(S_DTHRESH, item(Material.COMPARATOR, "Gruplama eşiği: " + s.denseThreshold + " patlama/tick",
-                NamedTextColor.GOLD, "Altında birebir vanilla yolu çalışır", "Sol: +2  Sağ: -2  Shift: x5"));
-        inv.setItem(S_CELL, item(Material.SPYGLASS, "Grup hücresi: " + s.groupCell + " blok", NamedTextColor.GOLD,
-                "Büyük = daha sert gruplama", "Sol: +0.5  Sağ: -0.5"));
-        inv.setItem(S_MERGETNT, toggle(s.mergeTnt, "TNT birleştirme", "Konum/hız/fitili aynı TNT'ler", "tek entity olur (birebir sonuç)"));
-        inv.setItem(S_MERGEMIN, item(Material.HOPPER, "Birleştirme başlangıcı: " + s.mergeMin + " TNT", NamedTextColor.GOLD,
-                "Bu kadar TNT olunca tarama başlar", "Sol: +8  Sağ: -8  Shift: x8"));
+        inv.setItem(S_DTHRESH, item(Material.COMPARATOR, t(l, "gui.dthresh.name", s.denseThreshold), NamedTextColor.GOLD,
+                t(l, "gui.dthresh.l1"), t(l, "gui.dthresh.l2")));
+        inv.setItem(S_CELL, item(Material.SPYGLASS, t(l, "gui.cell.name", s.groupCell), NamedTextColor.GOLD,
+                t(l, "gui.cell.l1"), t(l, "gui.cell.l2")));
+        inv.setItem(S_MERGETNT, toggle(l, s.mergeTnt, "gui.mergetnt.name", "gui.mergetnt.l1", "gui.mergetnt.l2"));
+        inv.setItem(S_MERGEMIN, item(Material.HOPPER, t(l, "gui.mergemin.name", s.mergeMin), NamedTextColor.GOLD,
+                t(l, "gui.mergemin.l1"), t(l, "gui.mergemin.l2")));
+        inv.setItem(S_LANG, item(Material.WRITABLE_BOOK, t(l, "gui.lang.name", s.languageLabel(l)), NamedTextColor.LIGHT_PURPLE,
+                t(l, "gui.lang.l1")));
 
-        inv.setItem(S_STATS, item(Material.PAPER, "İstatistikler", NamedTextColor.AQUA,
-                "Hızlı motor patlaması: " + ex.fastCount,
-                "Gruplanan patlama: " + ex.groupedCount,
-                "Birleştirilen TNT: " + ex.mergedCount + " (takipte: " + ex.trackedTnt() + ")",
-                "Ertelenen patlama: " + ex.deferredCount,
-                "Kaldırılan blok: " + ex.removedBlocks + " (kuyruk: " + ex.queueSize() + ")",
-                "Uyum ölçeği: %" + Math.round(ex.scale() * 100) + "  |  TPS ≈ " + String.format("%.1f", ex.tps()),
-                "Ortalama hesap: " + String.format("%.0f", CoreStats.avgMicros()) + " µs"));
-        inv.setItem(S_RESET, item(Material.BARRIER, "İstatistikleri sıfırla", NamedTextColor.RED, "Tıkla"));
+        inv.setItem(S_STATS, item(Material.PAPER, t(l, "gui.stats.name"), NamedTextColor.AQUA,
+                t(l, "gui.stats.s1", ex.fastCount),
+                t(l, "gui.stats.s2", ex.groupedCount),
+                t(l, "gui.stats.s3", ex.mergedCount, ex.trackedTnt()),
+                t(l, "gui.stats.s4", ex.deferredCount),
+                t(l, "gui.stats.s5", ex.removedBlocks, ex.queueSize()),
+                t(l, "gui.stats.s6", Math.round(ex.scale() * 100), String.format(Locale.ROOT, "%.1f", ex.tps())),
+                t(l, "gui.stats.s7", f1(CoreStats.avgMicros()))));
+        inv.setItem(S_RESET, item(Material.BARRIER, t(l, "gui.reset.name"), NamedTextColor.RED, t(l, "gui.reset.l1")));
     }
 
-    private static ItemStack toggle(boolean on, String name, String... lore) {
-        List<String> l = new ArrayList<>(List.of(lore));
-        l.add("Tıkla: aç / kapat");
-        return item(on ? Material.LIME_DYE : Material.GRAY_DYE, name + ": " + (on ? "AÇIK" : "KAPALI"),
-                on ? NamedTextColor.GREEN : NamedTextColor.RED, l.toArray(new String[0]));
+    private static ItemStack toggle(I18n.Lang l, boolean on, String nameKey, String... loreKeys) {
+        List<String> lore = new ArrayList<>();
+        for (String k : loreKeys) lore.add(t(l, k));
+        lore.add(t(l, "gui.click_toggle"));
+        return item(on ? Material.LIME_DYE : Material.GRAY_DYE,
+                t(l, nameKey) + ": " + t(l, on ? "gui.on" : "gui.off"),
+                on ? NamedTextColor.GREEN : NamedTextColor.RED, lore.toArray(new String[0]));
     }
 
     private static ItemStack item(Material m, String name, NamedTextColor color, String... lore) {
@@ -119,6 +137,13 @@ public final class SettingsGui implements Listener {
         }
         it.setItemMeta(meta);
         return it;
+    }
+
+    private String nextLanguage() {
+        for (int i = 0; i < LANGS.length; i++) {
+            if (LANGS[i].equals(s.language)) return LANGS[(i + 1) % LANGS.length];
+        }
+        return LANGS[0];
     }
 
     @EventHandler
@@ -151,13 +176,15 @@ public final class SettingsGui implements Listener {
             case S_CELL -> s.groupCell = clamp(s.groupCell + dir * 0.5f, 0.5f, 6f);
             case S_MERGETNT -> s.mergeTnt = !s.mergeTnt;
             case S_MERGEMIN -> s.mergeMin = (int) clamp(s.mergeMin + dir * (big ? 64 : 8), 2, 5000);
+            case S_LANG -> s.language = nextLanguage();
             case S_RESET -> ex.resetStats();
             default -> {
                 return;
             }
         }
         s.save();
-        render(h.inv);
+        h.lang = s.lang(p.locale());
+        render(h.inv, h.lang);
         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.0f);
     }
 

@@ -3,7 +3,7 @@
   "id": "tntoptimizer",
   "version": "${version}",
   "name": "TNT Optimizer",
-  "description": "Dev TNT patlamaları için hızlı hesaplama, özdeş TNT birleştirme, otomatik uyum, istemci FPS sınırları ve Mod Menu ayar ekranı.",
+  "description": "Fast explosion calculation for huge TNT blasts, identical-TNT merging, automatic adaptation and client FPS limits. No explosion is ever cancelled.",
   "authors": ["TNT Optimizer"],
   "license": "MIT",
   "icon": "assets/tntoptimizer/icon.png",

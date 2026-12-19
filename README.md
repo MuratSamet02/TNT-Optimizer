@@ -32,6 +32,7 @@ Minecraft Java **26.1.2** · Java **25** · Paper & Fabric
 - 🖥️ **In-game settings:** `/tntopt` GUI on Paper, **Mod Menu** screen on Fabric.
 - 🎮 **Client FPS help (Fabric):** limits explosion particles and rendered TNT.
 - 🧩 Fabric API is **not required**. Mod Menu is optional.
+- 🌍 **Multilingual:** English, Türkçe, Deutsch, Español, Русский. Paper/Folia: `language` setting (or `auto` = each player's client language); the mods follow the Minecraft language.
 
 ### 📦 Download
 
@@ -42,7 +43,7 @@ Two separate builds are published on the [Releases](../../releases) page:
 | **Paper** | `TNTOptimizer-Paper-x.y.z.jar` | server `plugins/` folder |
 | **Fabric** | `TNTOptimizer-Fabric-x.y.z.jar` | `mods/` folder (server or client) |
 
-> Experimental builds (Paper/Fabric 1.21.x, Folia, NeoForge 26.1.2) may be attached to the releases; they are not verified yet. Folia is a reduced build: no GUI, grouping, merging or adaptation.
+> Experimental builds (Paper/Fabric 1.21.x, Folia, NeoForge and Forge 26.1.2) may be attached to the releases; they are not verified yet. Folia is a reduced build: no GUI, grouping, merging or adaptation.
 
 ### 🔧 Installation
 
@@ -83,6 +84,7 @@ In an internal test (flat terrain, power 4) world reads dropped from about **10,
 | `/tntopt debug` | Diagnostics: tick times, queues, TPS |
 | `/tntopt preset <name>` | Applies a preset: `vanilla`, `balanced`, `performance`, `lowend` |
 | `/tntopt bench [power] [runs]` | Read-only benchmark at your position: vanilla-style vs our algorithms (time, world reads, crater) |
+| `/tntopt lang <code>` | Sets the language (auto/en/tr/de/es/ru) |
 
 Permission: `tntoptimizer.admin` (default: op)
 
@@ -106,6 +108,8 @@ Permission: `tntoptimizer.admin` (default: op)
 | `merge-min` | `24` | Start scanning when this many TNT are tracked |
 | `tick-time-budget-ms` | `12` | Max time the plugin may use per tick (ms) |
 | `max-velocity` | `10.0` | Max velocity an explosion can give an entity (0 = off) |
+| `metrics-plugin-id` | `0` | bStats plugin ID (0 = off, nothing is sent). Only effective in the bStats build; admins can disable via plugins/bStats/config.yml |
+| `language` | `auto` | `auto` (each player's client language), `en`, `tr`, `de`, `es` or `ru` |
 
 #### Fabric — Mod Menu or `config/tntoptimizer.json`
 
@@ -175,6 +179,7 @@ MIT
 - 🖥️ **Oyun içi ayarlar:** Paper'da `/tntopt` menüsü, Fabric'te **Mod Menu** ekranı.
 - 🎮 **İstemci FPS desteği (Fabric):** Patlama partiküllerini ve çizilen TNT'yi sınırlar.
 - 🧩 Fabric API **gerekmez**. Mod Menu isteğe bağlıdır.
+- 🌍 **Çok dilli:** English, Türkçe, Deutsch, Español, Русский. Paper/Folia: `language` ayarı (veya `auto` = her oyuncunun istemci dili); modlar Minecraft dilini izler.
 
 ### 📦 İndirme
 
@@ -185,7 +190,7 @@ MIT
 | **Paper** | `TNTOptimizer-Paper-x.y.z.jar` | sunucunun `plugins/` klasörü |
 | **Fabric** | `TNTOptimizer-Fabric-x.y.z.jar` | `mods/` klasörü (sunucu veya istemci) |
 
-> Deneysel derlemeler (Paper/Fabric 1.21.x, Folia, NeoForge 26.1.2) release'lere eklenebilir; henüz doğrulanmadı. Folia sürümü sadedir: GUI, gruplama, birleştirme ve uyum yok.
+> Deneysel derlemeler (Paper/Fabric 1.21.x, Folia, NeoForge ve Forge 26.1.2) release'lere eklenebilir; henüz doğrulanmadı. Folia sürümü sadedir: GUI, gruplama, birleştirme ve uyum yok.
 
 ### 🔧 Kurulum
 
@@ -226,6 +231,7 @@ MIT
 | `/tntopt debug` | Teşhis: tick süreleri, kuyruklar, TPS |
 | `/tntopt preset <name>` | Ön ayar uygular: `vanilla`, `balanced`, `performance`, `lowend` |
 | `/tntopt bench [power] [runs]` | Bulunduğun yerde (dünyayı değiştirmeden) kıyaslama: vanilla tarzı ve bizim algoritmalar (süre, okuma, krater) |
+| `/tntopt lang <code>` | Dili ayarlar (auto/en/tr/de/es/ru) |
 
 Yetki: `tntoptimizer.admin` (varsayılan: op)
 
@@ -249,6 +255,8 @@ Yetki: `tntoptimizer.admin` (varsayılan: op)
 | `merge-min` | `24` | Bu kadar TNT takip edilince taramaya başlar |
 | `tick-time-budget-ms` | `12` | Eklentinin tick başına en fazla harcayacağı süre (ms) |
 | `max-velocity` | `10.0` | Patlamanın bir entity'ye verebileceği en yüksek hız (0 = kapalı) |
+| `metrics-plugin-id` | `0` | bStats eklenti kimliği (0 = kapalı, hiçbir şey gönderilmez). Yalnızca bStats'lı derlemede etkindir; sunucu sahibi plugins/bStats/config.yml ile kapatabilir |
+| `language` | `auto` | `auto` (her oyuncunun istemci dili), `en`, `tr`, `de`, `es` veya `ru` |
 
 #### Fabric — Mod Menu veya `config/tntoptimizer.json`
 
@@ -318,6 +326,7 @@ MIT
 - 🖥️ **Einstellungen im Spiel:** `/tntopt`-Menü auf Paper, **Mod Menu**-Bildschirm auf Fabric.
 - 🎮 **Client-FPS-Hilfe (Fabric):** begrenzt Explosionspartikel und gerendertes TNT.
 - 🧩 Fabric API wird **nicht benötigt**. Mod Menu ist optional.
+- 🌍 **Mehrsprachig:** English, Türkçe, Deutsch, Español, Русский. Paper/Folia: Einstellung `language` (oder `auto` = Client-Sprache jedes Spielers); die Mods folgen der Minecraft-Sprache.
 
 ### 📦 Download
 
@@ -328,7 +337,7 @@ Auf der [Releases](../../releases)-Seite gibt es zwei getrennte Versionen:
 | **Paper** | `TNTOptimizer-Paper-x.y.z.jar` | Ordner `plugins/` des Servers |
 | **Fabric** | `TNTOptimizer-Fabric-x.y.z.jar` | Ordner `mods/` (Server oder Client) |
 
-> Experimentelle Builds (Paper/Fabric 1.21.x, Folia, NeoForge 26.1.2) können den Releases beigefügt sein; sie sind noch nicht verifiziert. Folia ist ein reduzierter Build: keine GUI, Gruppierung, Zusammenführung oder Anpassung.
+> Experimentelle Builds (Paper/Fabric 1.21.x, Folia, NeoForge und Forge 26.1.2) können den Releases beigefügt sein; sie sind noch nicht verifiziert. Folia ist ein reduzierter Build: keine GUI, Gruppierung, Zusammenführung oder Anpassung.
 
 ### 🔧 Installation
 
@@ -369,6 +378,7 @@ In einem internen Test (flaches Gelände, Stärke 4) sanken die Weltzugriffe von
 | `/tntopt debug` | Diagnose: Tick-Zeiten, Warteschlangen, TPS |
 | `/tntopt preset <name>` | Wendet ein Preset an: `vanilla`, `balanced`, `performance`, `lowend` |
 | `/tntopt bench [power] [runs]` | Schreibgeschützter Benchmark an deiner Position: Vanilla-Stil vs. unsere Algorithmen (Zeit, Lesezugriffe, Krater) |
+| `/tntopt lang <code>` | Stellt die Sprache ein (auto/en/tr/de/es/ru) |
 
 Berechtigung: `tntoptimizer.admin` (Standard: OP)
 
@@ -392,6 +402,8 @@ Berechtigung: `tntoptimizer.admin` (Standard: OP)
 | `merge-min` | `24` | Scan beginnt, wenn so viele TNT verfolgt werden |
 | `tick-time-budget-ms` | `12` | Maximale Zeit des Plugins pro Tick (ms) |
 | `max-velocity` | `10.0` | Maximale Geschwindigkeit, die eine Explosion einer Entity gibt (0 = aus) |
+| `metrics-plugin-id` | `0` | bStats-Plugin-ID (0 = aus, es wird nichts gesendet). Nur im bStats-Build wirksam; Admins können es über plugins/bStats/config.yml abschalten |
+| `language` | `auto` | `auto` (Client-Sprache jedes Spielers), `en`, `tr`, `de`, `es` oder `ru` |
 
 #### Fabric — Mod Menu oder `config/tntoptimizer.json`
 
@@ -461,6 +473,7 @@ MIT
 - 🖥️ **Ajustes dentro del juego:** menú `/tntopt` en Paper, pantalla de **Mod Menu** en Fabric.
 - 🎮 **Ayuda para los FPS del cliente (Fabric):** limita las partículas de explosión y el TNT renderizado.
 - 🧩 **No** requiere Fabric API. Mod Menu es opcional.
+- 🌍 **Multilingüe:** English, Türkçe, Deutsch, Español, Русский. Paper/Folia: ajuste `language` (o `auto` = idioma del cliente de cada jugador); los mods siguen el idioma de Minecraft.
 
 ### 📦 Descarga
 
@@ -471,7 +484,7 @@ En la página de [Releases](../../releases) hay dos versiones separadas:
 | **Paper** | `TNTOptimizer-Paper-x.y.z.jar` | carpeta `plugins/` del servidor |
 | **Fabric** | `TNTOptimizer-Fabric-x.y.z.jar` | carpeta `mods/` (servidor o cliente) |
 
-> Las compilaciones experimentales (Paper/Fabric 1.21.x, Folia, NeoForge 26.1.2) pueden adjuntarse a los releases; aún no están verificadas. Folia es una versión reducida: sin GUI, agrupación, fusión ni adaptación.
+> Las compilaciones experimentales (Paper/Fabric 1.21.x, Folia, NeoForge y Forge 26.1.2) pueden adjuntarse a los releases; aún no están verificadas. Folia es una versión reducida: sin GUI, agrupación, fusión ni adaptación.
 
 ### 🔧 Instalación
 
@@ -512,6 +525,7 @@ En una prueba interna (terreno plano, potencia 4) las lecturas del mundo bajaron
 | `/tntopt debug` | Diagnóstico: tiempos de tick, colas, TPS |
 | `/tntopt preset <name>` | Aplica un preajuste: `vanilla`, `balanced`, `performance`, `lowend` |
 | `/tntopt bench [power] [runs]` | Benchmark de solo lectura en tu posición: estilo vanilla frente a nuestros algoritmos (tiempo, lecturas, cráter) |
+| `/tntopt lang <code>` | Establece el idioma (auto/en/tr/de/es/ru) |
 
 Permiso: `tntoptimizer.admin` (por defecto: op)
 
@@ -535,6 +549,8 @@ Permiso: `tntoptimizer.admin` (por defecto: op)
 | `merge-min` | `24` | Empieza a escanear cuando se siguen tantos TNT |
 | `tick-time-budget-ms` | `12` | Tiempo máximo que el plugin puede usar por tick (ms) |
 | `max-velocity` | `10.0` | Velocidad máxima que una explosión puede dar a una entidad (0 = desactivado) |
+| `metrics-plugin-id` | `0` | ID del plugin en bStats (0 = desactivado, no se envía nada). Solo funciona en la compilación con bStats; los admins pueden desactivarlo en plugins/bStats/config.yml |
+| `language` | `auto` | `auto` (idioma del cliente de cada jugador), `en`, `tr`, `de`, `es` o `ru` |
 
 #### Fabric — Mod Menu o `config/tntoptimizer.json`
 
@@ -604,6 +620,7 @@ MIT
 - 🖥️ **Настройки в игре:** меню `/tntopt` на Paper, экран **Mod Menu** на Fabric.
 - 🎮 **Помощь клиентскому FPS (Fabric):** ограничивает частицы взрывов и отрисовку TNT.
 - 🧩 Fabric API **не требуется**. Mod Menu необязателен.
+- 🌍 **Многоязычность:** English, Türkçe, Deutsch, Español, Русский. Paper/Folia: параметр `language` (или `auto` = язык клиента каждого игрока); моды следуют языку Minecraft.
 
 ### 📦 Скачать
 
@@ -614,7 +631,7 @@ MIT
 | **Paper** | `TNTOptimizer-Paper-x.y.z.jar` | папка `plugins/` сервера |
 | **Fabric** | `TNTOptimizer-Fabric-x.y.z.jar` | папка `mods/` (сервер или клиент) |
 
-> Экспериментальные сборки (Paper/Fabric 1.21.x, Folia, NeoForge 26.1.2) могут прилагаться к релизам; они пока не проверены. Folia — урезанная сборка: без GUI, группировки, объединения и адаптации.
+> Экспериментальные сборки (Paper/Fabric 1.21.x, Folia, NeoForge и Forge 26.1.2) могут прилагаться к релизам; они пока не проверены. Folia — урезанная сборка: без GUI, группировки, объединения и адаптации.
 
 ### 🔧 Установка
 
@@ -655,6 +672,7 @@ MIT
 | `/tntopt debug` | Диагностика: время тиков, очереди, TPS |
 | `/tntopt preset <name>` | Применяет пресет: `vanilla`, `balanced`, `performance`, `lowend` |
 | `/tntopt bench [power] [runs]` | Тест только для чтения на вашей позиции: ванильный стиль против наших алгоритмов (время, чтения, кратер) |
+| `/tntopt lang <code>` | Устанавливает язык (auto/en/tr/de/es/ru) |
 
 Право: `tntoptimizer.admin` (по умолчанию: оператор)
 
@@ -678,6 +696,8 @@ MIT
 | `merge-min` | `24` | Сканирование начинается, когда отслеживается столько TNT |
 | `tick-time-budget-ms` | `12` | Максимальное время плагина за тик (мс) |
 | `max-velocity` | `10.0` | Максимальная скорость, которую взрыв может придать сущности (0 = выкл.) |
+| `metrics-plugin-id` | `0` | ID плагина bStats (0 = выкл., ничего не отправляется). Работает только в сборке с bStats; админ может отключить в plugins/bStats/config.yml |
+| `language` | `auto` | `auto` (язык клиента каждого игрока), `en`, `tr`, `de`, `es` или `ru` |
 
 #### Fabric — Mod Menu или `config/tntoptimizer.json`
 

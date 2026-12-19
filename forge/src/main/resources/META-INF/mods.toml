@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="tntoptimizer"
+version="${mod_version}"
+displayName="TNT Optimizer"
+description='''Fast explosion calculation for huge TNT blasts, identical-TNT merging, automatic adaptation and client FPS limits. (Experimental Forge build)'''
+logoFile="assets/tntoptimizer/icon.png"
+
+[[mixins]]
+config="tntoptimizer.mixins.json"
+
+[[mixins]]
+config="tntoptimizer.entity.mixins.json"
+
+[[mixins]]
+config="tntoptimizer.client.mixins.json"

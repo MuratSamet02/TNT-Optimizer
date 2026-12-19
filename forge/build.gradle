@@ -1,0 +1,50 @@
+// DENEYSEL: Aynı Fabric kaynağını (Fabric'e özel iki sınıf hariç) Forge 26.1.2 için derler.
+// ForgeGradle 7 yapılandırması sınırlı bilgiyle yazıldı; derleme hatası olursa log'a göre düzeltilecek.
+// Yalnızca -Pforge=true ile açılır:  gradle :forge:build -Pforge=true
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '7.0.40'
+}
+
+base {
+    archivesName = 'TNTOptimizer-Forge'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+def forgeVersion = findProperty('forgeVersion') ?: '26.1.2-64.1.6'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${forgeVersion}")
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir '../common/src/main/java'
+            srcDir '../fabric/src/main/java'
+            exclude '**/TntOptimizerMod.java', '**/ModMenuIntegration.java'
+        }
+        resources {
+            srcDir '../fabric/src/main/resources'
+            exclude 'fabric.mod.json'
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+processResources {
+    inputs.property 'mod_version', project.version.toString()
+    filesMatching('META-INF/mods.toml') {
+        expand 'mod_version': project.version.toString()
+    }
+}

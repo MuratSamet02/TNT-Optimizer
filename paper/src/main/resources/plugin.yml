@@ -2,14 +2,14 @@ name: TNTOptimizer
 version: '${version}'
 main: dev.tntoptimizer.paper.TntOptimizerPlugin
 api-version: '26.1.2'
-description: Hızlı TNT patlama motoru ve ayar menüsü
+description: Fast TNT explosion engine with an in-game settings menu
 commands:
   tntopt:
-    description: TNT Optimizer ayar menüsü
-    usage: /tntopt [gui|reload|stats]
+    description: TNT Optimizer settings menu and commands
+    usage: /tntopt [gui|reload|stats|debug|preset|bench|lang]
     aliases: [tntoptimizer]
     permission: tntoptimizer.admin
 permissions:
   tntoptimizer.admin:
-    description: TNT Optimizer yönetim yetkisi
+    description: TNT Optimizer administration
     default: op

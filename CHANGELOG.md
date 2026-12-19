@@ -1,5 +1,16 @@
 # Changelog / Değişiklik günlüğü
 
+## 1.4.0 — Çok dil desteği (i18n)
+- **Paper/Folia:** tüm mesajlar ve oyun içi menü 5 dilde: English, Türkçe, Deutsch, Español, Русский. `language: auto` (varsayılan) = her oyuncuya kendi istemci diliyle; `/tntopt lang <auto|en|tr|de|es|ru>` ve menüdeki dil düğmesiyle değiştirilebilir
+- **Mod (Fabric/NeoForge/Forge):** ayar ekranı Minecraft'ın kendi dil dosyalarını kullanır (`assets/tntoptimizer/lang/*.json`), oyunun diline otomatik uyar; Mod Menu özet/açıklama çevirileri dahil
+- `config.yml` açıklamaları, `plugin.yml` ve mod açıklamaları evrensel olması için İngilizce
+- Testler: çeviri tablosunun eksiksizliği ve `{n}` yer tutucu tutarlılığı (`I18n.problems()`), mod dil dosyaları denetimi (CI)
+- Yeni dil eklemek için `docs/TRANSLATING.md`
+
+## 1.3.0 — bStats (isteğe bağlı) ve Forge (deneysel)
+- **bStats** desteği: `paperstats` modülü bStats'ı `dev.tntoptimizer.shaded.bstats` altına taşıyarak (relocation) paketler. Derleme başarılıysa release'teki Paper jar bStats'lıdır, değilse normal jar kullanılır. `metrics-plugin-id: 0` (varsayılan) iken hiçbir veri gönderilmez
+- **Forge 26.1.2** (deneysel, `forge`, yalnızca `-Pforge=true`): Fabric kaynağını paylaşır; ForgeGradle 7 yapılandırması doğrulanmadı
+
 ## 1.2.0 — Kanıt komutu ve yeni platformlar (deneysel)
 - `/tntopt bench [güç] [tekrar]`: dünyayı değiştirmeden, bulunduğun yerde vanilla tarzı hesap ile `RAY_CACHE` / `WAVEFRONT` karşılaştırması (süre, dünya okuma sayısı, krater)
 - Çekirdek testi: `RAY_CACHE`, vanilla ışın hesabıyla birebir aynı sonucu veriyor; dünya okumasını ~2-3 kat azaltıyor
@@ -12,6 +23,7 @@
 - Derleme başarısız olursa mevcut release'ler silinmez
 
 ## [Yayınlanmamış / Unreleased]
+- `tools/` (çekirdek testi ve statik denetim yardımcıları) ve `docs/NEW_CHAT_PROMPT.md` (yeni sohbet için devam promptu)
 - Release'lere eski sürüm (1.21.x) jar'ları **deneysel** ek dosya olarak ekleniyor; derlenmeyenler uyarıyla atlanır
 - Çekirdek için bağımlılıksız otomatik test (`SelfTest`) ve CI kontrolü
 - Eski Paper (1.21.x) ve Fabric (1.21.x) için **deneysel** derlemeler (`paper121`, `fabric121`; yalnızca `-Plegacy=true` ile, ana derlemeyi etkilemez)

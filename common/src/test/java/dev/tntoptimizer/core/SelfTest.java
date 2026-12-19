@@ -147,6 +147,18 @@ public final class SelfTest {
             check(cr.reads < cv.reads, "okuma azalır (güç " + pw + "): " + cv.reads + " -> " + cr.reads);
         }
 
+
+        // 10) çeviriler: eksik/uyumsuz yer tutucu yok, dil çözümleme ve yedek dil doğru
+        java.util.List<String> probs = I18n.problems();
+        check(probs.isEmpty(), "çeviri tablosu tutarlı" + (probs.isEmpty() ? "" : ": " + probs));
+        check(I18n.t(I18n.Lang.EN, "yok.boyle.anahtar").equals("yok.boyle.anahtar"), "bilinmeyen anahtar anahtarın kendisini verir");
+        check(I18n.resolve("auto", java.util.Locale.forLanguageTag("tr-TR")) == I18n.Lang.TR, "auto + tr yerel ayarı -> TR");
+        check(I18n.resolve("de", java.util.Locale.FRENCH) == I18n.Lang.DE, "sabit dil yerel ayarı geçersiz kılar");
+        check(I18n.resolve("auto", java.util.Locale.FRENCH) == I18n.Lang.EN, "desteklenmeyen dil -> EN yedeği");
+        check(I18n.Lang.byCode("ru_RU", null) == I18n.Lang.RU, "ru_RU -> RU");
+        check(I18n.isValidSetting("auto") && I18n.isValidSetting("es") && !I18n.isValidSetting("xx"), "ayar doğrulama");
+        check(I18n.t(I18n.Lang.TR, "preset.applied", "balanced").contains("balanced"), "yer tutucu değiştirme");
+
         System.out.println(fails == 0 ? "TÜM TESTLER GEÇTİ" : fails + " TEST BAŞARISIZ");
         System.exit(fails == 0 ? 0 : 1);
     }

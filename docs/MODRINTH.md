@@ -24,6 +24,8 @@ Ortam / Environment: Fabric → client + server (isteğe bağlı), Paper → ser
 - **Client FPS (Fabric):** limits explosion particles and rendered TNT.
 - **In-game settings:** `/tntopt` GUI (Paper) and Mod Menu screen (Fabric).
 
+**Languages:** English, Türkçe, Deutsch, Español, Русский (Paper: `language` setting or per-player `auto`; mods follow the Minecraft language).
+
 **Honest notes**
 - `WAVEFRONT` craters are close to vanilla but not identical; choose `RAY_CACHE` for vanilla-identical craters.
 - On Paper, damage/knockback approximate vanilla's formula.

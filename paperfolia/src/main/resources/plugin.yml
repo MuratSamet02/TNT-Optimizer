@@ -3,14 +3,14 @@ version: '${version}'
 main: dev.tntoptimizer.folia.TntOptimizerFolia
 api-version: '26.1.2'
 folia-supported: true
-description: Hızlı TNT patlama motoru (Folia, deneysel)
+description: Fast TNT explosion engine (Folia, experimental)
 commands:
   tntopt:
-    description: TNT Optimizer komutları
-    usage: /tntopt [reload|stats|debug|preset <ad>]
+    description: TNT Optimizer commands
+    usage: /tntopt [reload|stats|preset <name>|lang <code>]
     aliases: [tntoptimizer]
     permission: tntoptimizer.admin
 permissions:
   tntoptimizer.admin:
-    description: TNT Optimizer yönetim yetkisi
+    description: TNT Optimizer administration
     default: op

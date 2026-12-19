@@ -6,7 +6,7 @@ license="MIT"
 modId="tntoptimizer"
 version="${mod_version}"
 displayName="TNT Optimizer"
-description='''Dev TNT patlamaları için hızlı hesaplama, özdeş TNT birleştirme, otomatik uyum ve istemci FPS sınırları. (Deneysel NeoForge sürümü)'''
+description='''Fast explosion calculation for huge TNT blasts, identical-TNT merging, automatic adaptation and client FPS limits. (Experimental NeoForge build)'''
 logoFile="assets/tntoptimizer/icon.png"
 
 [[mixins]]

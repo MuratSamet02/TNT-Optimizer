@@ -1,6 +1,7 @@
 package dev.tntoptimizer.paper;
 
 import dev.tntoptimizer.core.Algorithm;
+import dev.tntoptimizer.core.I18n;
 import dev.tntoptimizer.core.Params;
 import org.bukkit.configuration.file.FileConfiguration;
 
@@ -30,6 +31,8 @@ public final class PaperSettings {
     public int effectsPerTick;
     public int tickBudgetMs;
     public float maxVelocity;
+    public int metricsPluginId;
+    public String language = "auto";
 
     public PaperSettings(org.bukkit.plugin.java.JavaPlugin plugin) {
         this.plugin = plugin;
@@ -60,6 +63,9 @@ public final class PaperSettings {
         effectsPerTick = Math.max(0, c.getInt("effects-per-tick", 6));
         tickBudgetMs = Math.max(2, Math.min(40, c.getInt("tick-time-budget-ms", 12)));
         maxVelocity = (float) Math.max(0.0, c.getDouble("max-velocity", 10.0));
+        metricsPluginId = Math.max(0, c.getInt("metrics-plugin-id", 0));
+        String lg = c.getString("language", "auto");
+        language = I18n.isValidSetting(lg) ? lg.toLowerCase() : "auto";
     }
 
     public void save() {
@@ -86,6 +92,8 @@ public final class PaperSettings {
         c.set("effects-per-tick", effectsPerTick);
         c.set("tick-time-budget-ms", tickBudgetMs);
         c.set("max-velocity", maxVelocity);
+        c.set("metrics-plugin-id", metricsPluginId);
+        c.set("language", language);
         plugin.saveConfig();
     }
 
@@ -116,6 +124,15 @@ public final class PaperSettings {
             }
         }
         return true;
+    }
+
+    /** "auto" ise verilen yerel ayara (oyuncu/sistem), değilse sabit dile göre. */
+    public I18n.Lang lang(java.util.Locale locale) {
+        return I18n.resolve(language, locale);
+    }
+
+    public String languageLabel(I18n.Lang viewer) {
+        return language.equals("auto") ? I18n.t(viewer, "lang.auto") : I18n.Lang.byCode(language, I18n.Lang.EN).nativeName;
     }
 
     public Params params() {

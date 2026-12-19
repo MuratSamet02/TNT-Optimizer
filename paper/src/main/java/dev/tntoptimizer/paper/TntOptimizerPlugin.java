@@ -4,6 +4,7 @@ import dev.tntoptimizer.core.Algorithm;
 import dev.tntoptimizer.core.CoreStats;
 import dev.tntoptimizer.core.CountingProbe;
 import dev.tntoptimizer.core.ExplosionCore;
+import dev.tntoptimizer.core.I18n;
 import dev.tntoptimizer.core.LongSet;
 import dev.tntoptimizer.core.Params;
 import net.kyori.adventure.text.Component;
@@ -17,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
+import java.util.Locale;
 
 public final class TntOptimizerPlugin extends JavaPlugin implements TabExecutor {
 
@@ -24,6 +26,28 @@ public final class TntOptimizerPlugin extends JavaPlugin implements TabExecutor 
     private Explosions explosions;
     private SettingsGui gui;
     private int tickErrors;
+
+    // ---- dil yardımcıları: oyuncuya kendi istemci diliyle ("auto"), konsola sistem diliyle yanıt ----
+
+    private I18n.Lang serverLang() {
+        return settings.lang(Locale.getDefault());
+    }
+
+    private I18n.Lang langOf(CommandSender s) {
+        return settings.lang(s instanceof Player p ? p.locale() : Locale.getDefault());
+    }
+
+    private String tr(CommandSender s, String key, Object... args) {
+        return I18n.t(langOf(s), key, args);
+    }
+
+    private static String num(String fmt, double v) {
+        return String.format(Locale.ROOT, fmt, v);
+    }
+
+    private static void send(CommandSender to, String text, NamedTextColor color) {
+        to.sendMessage(Component.text(text, color));
+    }
 
     @Override
     public void onEnable() {
@@ -39,14 +63,33 @@ public final class TntOptimizerPlugin extends JavaPlugin implements TabExecutor 
             try {
                 explosions.tick();
             } catch (Throwable t) {
-                if (tickErrors++ < 5) getLogger().log(java.util.logging.Level.WARNING, "tick hatası (bildirin)", t);
+                if (tickErrors++ < 5) {
+                    getLogger().log(java.util.logging.Level.WARNING, I18n.t(serverLang(), "error.tick"), t);
+                }
             }
         }, 1L, 1L);
+
+        startMetrics();
 
         var cmd = getCommand("tntopt");
         if (cmd != null) {
             cmd.setExecutor(this);
             cmd.setTabCompleter(this);
+        }
+    }
+
+    /** bStats yalnızca bStats'lı derlemede pakettedir; yansımayla başlatıldığı için diğer derlemeler etkilenmez. */
+    private void startMetrics() {
+        int id = settings.metricsPluginId;
+        if (id <= 0) return;
+        try {
+            Class<?> c = Class.forName("dev.tntoptimizer.shaded.bstats.bukkit.Metrics");
+            c.getConstructor(JavaPlugin.class, int.class).newInstance(this, id);
+            getLogger().info(I18n.t(serverLang(), "metrics.enabled"));
+        } catch (ClassNotFoundException e) {
+            getLogger().info(I18n.t(serverLang(), "metrics.absent"));
+        } catch (Throwable t) {
+            getLogger().warning(I18n.t(serverLang(), "metrics.failed", String.valueOf(t)));
         }
     }
 
@@ -76,7 +119,7 @@ public final class TntOptimizerPlugin extends JavaPlugin implements TabExecutor 
         World w = l.getWorld();
         double cx = l.getX(), cy = l.getY() + 0.5, cz = l.getZ();
 
-        String[] names = {"Vanilla tarzı", "RAY_CACHE   ", "WAVEFRONT   "};
+        String[] names = {tr(p, "bench.name.vanilla"), "RAY_CACHE", "WAVEFRONT"};
         double[] us = new double[3];
         long[] reads = new long[3];
         int[] blocks = new int[3];
@@ -106,25 +149,21 @@ public final class TntOptimizerPlugin extends JavaPlugin implements TabExecutor 
                 }
             }
         }
-        p.sendMessage(Component.text(String.format(
-                "[TNTOpt bench] güç %.1f, konumun (okuma-yalnız, dünya değişmedi) — %d tekrar", power, runs[1]),
-                NamedTextColor.GOLD));
+        send(p, tr(p, "bench.header", num("%.1f", power), runs[1]), NamedTextColor.GOLD);
         for (int a = 0; a < 3; a++) {
-            p.sendMessage(Component.text(String.format("%s  %8.0f µs | %8d okuma | %6d blok",
-                    names[a], us[a], reads[a], blocks[a]), NamedTextColor.YELLOW));
+            send(p, tr(p, "bench.row", String.format(Locale.ROOT, "%-13s", names[a]),
+                    num("%8.0f", us[a]), String.format(Locale.ROOT, "%8d", reads[a]),
+                    String.format(Locale.ROOT, "%6d", blocks[a])), NamedTextColor.YELLOW);
         }
         double v = Math.max(1.0, us[0]);
-        p.sendMessage(Component.text(String.format(
-                "Hız (süre): RAY_CACHE ×%.1f, WAVEFRONT ×%.1f  |  Okuma azalması: ×%.1f / ×%.1f",
-                v / Math.max(1.0, us[1]), v / Math.max(1.0, us[2]),
-                reads[0] / (double) Math.max(1, reads[1]), reads[0] / (double) Math.max(1, reads[2])),
-                NamedTextColor.GREEN));
-        p.sendMessage(Component.text(String.format(
-                "Krater (vanilla = %%100): RAY_CACHE %%%.0f, WAVEFRONT %%%.0f   (güç > 24'te WAVEFRONT ışına döner)",
-                blocks[1] * 100.0 / Math.max(1, blocks[0]), blocks[2] * 100.0 / Math.max(1, blocks[0])),
-                NamedTextColor.AQUA));
-        p.sendMessage(Component.text("İpucu: ilk çalıştırmada JIT yüzünden sonuçlar biraz kötü çıkabilir; komutu 2 kez çalıştır.",
-                NamedTextColor.GRAY));
+        send(p, tr(p, "bench.speed",
+                num("%.1f", v / Math.max(1.0, us[1])), num("%.1f", v / Math.max(1.0, us[2])),
+                num("%.1f", reads[0] / (double) Math.max(1, reads[1])),
+                num("%.1f", reads[0] / (double) Math.max(1, reads[2]))), NamedTextColor.GREEN);
+        send(p, tr(p, "bench.crater",
+                num("%.0f", blocks[1] * 100.0 / Math.max(1, blocks[0])),
+                num("%.0f", blocks[2] * 100.0 / Math.max(1, blocks[0]))), NamedTextColor.AQUA);
+        send(p, tr(p, "bench.tip"), NamedTextColor.GRAY);
     }
 
     @Override
@@ -133,45 +172,47 @@ public final class TntOptimizerPlugin extends JavaPlugin implements TabExecutor 
         switch (sub) {
             case "reload" -> {
                 settings.load();
-                sender.sendMessage(Component.text("Ayarlar yeniden yüklendi.", NamedTextColor.GREEN));
+                send(sender, tr(sender, "reload.done"), NamedTextColor.GREEN);
             }
-            case "stats" -> sender.sendMessage(Component.text(
-                    "Hızlı motor: " + explosions.fastCount + " | Gruplanan: " + explosions.groupedCount
-                            + " | Birleşen TNT: " + explosions.mergedCount
-                            + " | Ertelenen: " + explosions.deferredCount
-                            + " | Kaldırılan blok: " + explosions.removedBlocks
-                            + " | Ölçek: %" + Math.round(explosions.scale() * 100)
-                            + " | Ort. hesap: " + String.format("%.0f", CoreStats.avgMicros()) + " µs",
-                    NamedTextColor.AQUA));
+            case "stats" -> send(sender, tr(sender, "stats.line",
+                    explosions.fastCount, explosions.groupedCount, explosions.mergedCount,
+                    explosions.deferredCount, explosions.removedBlocks, Math.round(explosions.scale() * 100)),
+                    NamedTextColor.AQUA);
             case "bench" -> {
                 if (sender instanceof Player pl) bench(pl, args);
-                else sender.sendMessage(Component.text("Bench sadece oyunculara açılır (konumunu kullanır).", NamedTextColor.RED));
+                else send(sender, tr(sender, "bench.players_only"), NamedTextColor.RED);
             }
             case "preset" -> {
                 if (args.length < 2 || !settings.applyPreset(args[1])) {
-                    sender.sendMessage(Component.text("Kullanım: /tntopt preset <vanilla|balanced|performance|lowend>",
-                            NamedTextColor.RED));
+                    send(sender, tr(sender, "preset.usage"), NamedTextColor.RED);
                 } else {
                     settings.save();
-                    sender.sendMessage(Component.text("Ön ayar uygulandı: " + args[1].toLowerCase(), NamedTextColor.GREEN));
+                    send(sender, tr(sender, "preset.applied", args[1].toLowerCase()), NamedTextColor.GREEN);
+                }
+            }
+            case "lang" -> {
+                if (args.length < 2 || !I18n.isValidSetting(args[1])) {
+                    send(sender, tr(sender, "lang.usage"), NamedTextColor.RED);
+                } else {
+                    settings.language = args[1].toLowerCase();
+                    settings.save();
+                    send(sender, tr(sender, "lang.set", settings.languageLabel(langOf(sender))), NamedTextColor.GREEN);
                 }
             }
             case "debug" -> {
-                sender.sendMessage(Component.text(String.format(
-                        "[TNTOpt debug] tick: son %.2f ms | en yüksek %.2f ms | tek patlama en yüksek %.2f ms",
-                        explosions.lastTickMs, explosions.maxTickMs, explosions.maxRunMs), NamedTextColor.YELLOW));
-                sender.sendMessage(Component.text(String.format(
-                        "[TNTOpt debug] kuyruk: blok grubu %d | gruplanan %d | ertelenen %d | takipteki TNT %d | uyum %%%d | TPS≈%.1f",
-                        explosions.queueSize(), explosions.groupQueueSize(), explosions.deferredSize(),
-                        explosions.trackedTnt(), Math.round(explosions.scale() * 100), explosions.tps()), NamedTextColor.YELLOW));
+                send(sender, tr(sender, "debug.tick", num("%.2f", explosions.lastTickMs),
+                        num("%.2f", explosions.maxTickMs), num("%.2f", explosions.maxRunMs)), NamedTextColor.YELLOW);
+                send(sender, tr(sender, "debug.queues", explosions.queueSize(), explosions.groupQueueSize(),
+                        explosions.deferredSize(), explosions.trackedTnt(),
+                        Math.round(explosions.scale() * 100), num("%.1f", explosions.tps())), NamedTextColor.YELLOW);
                 if (args.length > 1 && args[1].equalsIgnoreCase("reset")) {
                     explosions.resetStats();
-                    sender.sendMessage(Component.text("Sayaçlar sıfırlandı.", NamedTextColor.GREEN));
+                    send(sender, tr(sender, "debug.reset"), NamedTextColor.GREEN);
                 }
             }
             default -> {
                 if (sender instanceof Player p) gui.open(p);
-                else sender.sendMessage(Component.text("Menü sadece oyunculara açılır.", NamedTextColor.RED));
+                else send(sender, tr(sender, "menu.players_only"), NamedTextColor.RED);
             }
         }
         return true;
@@ -179,8 +220,9 @@ public final class TntOptimizerPlugin extends JavaPlugin implements TabExecutor 
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return List.of("gui", "reload", "stats", "debug", "preset", "bench");
+        if (args.length == 1) return List.of("gui", "reload", "stats", "debug", "preset", "bench", "lang");
         if (args.length == 2 && args[0].equalsIgnoreCase("preset")) return List.of("vanilla", "balanced", "performance", "lowend");
+        if (args.length == 2 && args[0].equalsIgnoreCase("lang")) return List.of("auto", "en", "tr", "de", "es", "ru");
         return List.of();
     }
 }

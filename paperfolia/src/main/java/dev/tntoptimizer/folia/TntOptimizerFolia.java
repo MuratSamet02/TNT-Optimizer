@@ -1,6 +1,7 @@
 package dev.tntoptimizer.folia;
 
 import dev.tntoptimizer.core.CoreStats;
+import dev.tntoptimizer.core.I18n;
 import dev.tntoptimizer.paper.PaperSettings;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -8,15 +9,25 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
+import java.util.Locale;
 
-/** TNT Optimizer — Folia (deneysel, sade): komutlar ve config; GUI, gruplama, birleştirme, otomatik uyum yok. */
+/** TNT Optimizer — Folia (experimental, reduced): commands + config; no GUI, grouping, merging or adaptation. */
 public final class TntOptimizerFolia extends JavaPlugin implements TabExecutor {
 
     private PaperSettings settings;
     private FoliaExplosions engine;
+
+    private I18n.Lang langOf(CommandSender s) {
+        return settings.lang(s instanceof Player p ? p.locale() : Locale.getDefault());
+    }
+
+    private String tr(CommandSender s, String key, Object... args) {
+        return I18n.t(langOf(s), key, args);
+    }
 
     @Override
     public void onEnable() {
@@ -32,7 +43,7 @@ public final class TntOptimizerFolia extends JavaPlugin implements TabExecutor {
             cmd.setExecutor(this);
             cmd.setTabCompleter(this);
         }
-        getLogger().info("Folia modu (deneysel): gruplama, birleştirme, otomatik uyum ve GUI devre dışı.");
+        getLogger().info(I18n.t(settings.lang(Locale.getDefault()), "folia.notice"));
     }
 
     @Override
@@ -41,27 +52,36 @@ public final class TntOptimizerFolia extends JavaPlugin implements TabExecutor {
         switch (sub) {
             case "reload" -> {
                 settings.load();
-                sender.sendMessage(Component.text("Ayarlar yeniden yüklendi.", NamedTextColor.GREEN));
+                sender.sendMessage(Component.text(tr(sender, "reload.done"), NamedTextColor.GREEN));
             }
             case "preset" -> {
                 if (args.length < 2 || !settings.applyPreset(args[1])) {
-                    sender.sendMessage(Component.text("Kullanım: /tntopt preset <vanilla|balanced|performance|lowend>", NamedTextColor.RED));
+                    sender.sendMessage(Component.text(tr(sender, "preset.usage"), NamedTextColor.RED));
                 } else {
                     settings.save();
-                    sender.sendMessage(Component.text("Ön ayar uygulandı: " + args[1].toLowerCase(), NamedTextColor.GREEN));
+                    sender.sendMessage(Component.text(tr(sender, "preset.applied", args[1].toLowerCase()), NamedTextColor.GREEN));
                 }
             }
-            default -> sender.sendMessage(Component.text(
-                    "Folia motoru: " + engine.fastCount.get() + " patlama | kaldırılan blok: " + engine.removedBlocks.get()
-                            + " | ort. hesap: " + String.format("%.0f", CoreStats.avgMicros()) + " µs", NamedTextColor.AQUA));
+            case "lang" -> {
+                if (args.length < 2 || !I18n.isValidSetting(args[1])) {
+                    sender.sendMessage(Component.text(tr(sender, "lang.usage"), NamedTextColor.RED));
+                } else {
+                    settings.language = args[1].toLowerCase();
+                    settings.save();
+                    sender.sendMessage(Component.text(tr(sender, "lang.set", settings.languageLabel(langOf(sender))), NamedTextColor.GREEN));
+                }
+            }
+            default -> sender.sendMessage(Component.text(tr(sender, "folia.stats", engine.fastCount.get(),
+                    engine.removedBlocks.get(), String.format(Locale.ROOT, "%.0f", CoreStats.avgMicros())), NamedTextColor.AQUA));
         }
         return true;
     }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return List.of("reload", "stats", "preset");
+        if (args.length == 1) return List.of("reload", "stats", "preset", "lang");
         if (args.length == 2 && args[0].equalsIgnoreCase("preset")) return List.of("vanilla", "balanced", "performance", "lowend");
+        if (args.length == 2 && args[0].equalsIgnoreCase("lang")) return List.of("auto", "en", "tr", "de", "es", "ru");
         return List.of();
     }
 }
