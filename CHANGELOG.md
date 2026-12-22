@@ -1,5 +1,8 @@
 # Changelog / Değişiklik günlüğü
 
+## 1.8.1 — Folia derleme düzeltmesi
+- `paperfolia` kaynak kümesinden `ApiImpl.java` çıkarıldı (`Explosions`'a bağlı olduğu için Folia'da derlenmiyordu; `cannot find symbol Explosions`). Düzeltme Actions logundaki hataya dayanır, yeniden derleme bekleniyor
+
 ## 1.8.0 — Fabric duman testi ve yoğun patlama erteleme
 - C1 (Fabric): `tools/smoke-fabric.sh` + `checks.yml` işi `fabric-smoke`: Fabric meta API'siyle 26.1.2 sunucusu, mod yüklenir, 5 TNT patlatılır; `Done`, `config/tntoptimizer.json` oluşması, zorunlu mixin/stack trace hatası yokluğu denetlenir; isteğe bağlı mixin uyarıları özete yazılır. Deneysel (`continue-on-error`), doğrulanmadı
 - Fabric yoğun patlama **erteleme** (`denseDefer`, varsayılan **false**, `denseDeferThreshold` 24): tick başına eşiği aşan TNT patlamaları iptal edilmez, sonraki tick'lerin sonunda (tick başına ≤ eşik) gerçekleştirilir. Bu GRUPLAMA değildir (Paper'daki gibi tek hesap + itme toplama yok); Fabric'te gerçek gruplama için `ServerExplosion` iç yapısı (itme/paket) ölçülüp doğrulanmadan yapılmaz. Kazanç ölçülmedi

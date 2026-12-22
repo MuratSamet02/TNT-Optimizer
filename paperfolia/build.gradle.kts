@@ -21,7 +21,7 @@ dependencies {
 sourceSets.main {
     java.srcDir("../common/src/main/java")
     java.srcDir("../paper/src/main/java")
-    java.exclude("**/TntOptimizerPlugin.java", "**/Explosions.java", "**/SettingsGui.java", "**/PaperProbe.java")
+    java.exclude("**/TntOptimizerPlugin.java", "**/Explosions.java", "**/SettingsGui.java", "**/PaperProbe.java", "**/ApiImpl.java")
 }
 
 java {
