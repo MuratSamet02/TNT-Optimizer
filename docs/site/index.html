@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TNT Optimizer</title>
+<meta name="description" content="Fast TNT explosion engine for Paper and Fabric (Minecraft 26.1.2): same craters, far fewer world reads.">
+<style>
+:root{--bg:#10141a;--fg:#e8edf3;--mut:#9aa7b6;--card:#18202a;--acc:#ff7a3d;--bd:#26313e}
+@media (prefers-color-scheme: light){:root{--bg:#f6f8fa;--fg:#14202b;--mut:#566474;--card:#fff;--acc:#d9531e;--bd:#d8dee5}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:0 18px}
+header{padding:28px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.lang button{background:var(--card);color:var(--fg);border:1px solid var(--bd);padding:5px 10px;border-radius:8px;cursor:pointer;margin-left:4px}
+.lang button.on{border-color:var(--acc);color:var(--acc)}
+.banner{border-radius:16px;overflow:hidden;border:1px solid var(--bd);margin:10px 0 24px}
+.banner svg{display:block;width:100%;height:auto}
+h1{font-size:2rem;margin:.2em 0}h2{margin:1.6em 0 .4em;font-size:1.3rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 18px;margin:10px 0}
+ul{padding-left:1.2em}code{background:var(--card);border:1px solid var(--bd);padding:1px 6px;border-radius:6px}
+table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid var(--bd);padding:8px;text-align:left}
+a{color:var(--acc)}.btn{display:inline-block;background:var(--acc);color:#fff;padding:9px 16px;border-radius:10px;text-decoration:none;margin:4px 6px 4px 0}
+footer{color:var(--mut);padding:30px 0 50px;font-size:.9rem}
+.mut{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <strong>TNT Optimizer</strong>
+  <div class="lang" id="lang"></div>
+</header>
+
+<div class="banner" aria-hidden="true">
+<svg viewBox="0 0 900 220" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#ff7a3d"/><stop offset="1" stop-color="#b3261e"/></linearGradient></defs>
+  <rect width="900" height="220" fill="url(#g)"/>
+  <g fill="#fff" opacity=".9"><rect x="70" y="70" width="80" height="80" rx="6"/><rect x="150" y="70" width="80" height="80" rx="6" opacity=".7"/><rect x="110" y="150" width="80" height="40" rx="6" opacity=".5"/></g>
+  <text x="270" y="108" font-size="52" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">TNT Optimizer</text>
+  <text x="272" y="148" font-size="22" fill="#fff" opacity=".92" font-family="system-ui,sans-serif">Paper · Fabric · Minecraft 26.1.2</text>
+</svg>
+</div>
+
+<h1 data-i="title"></h1>
+<p data-i="lead"></p>
+<p id="dl"></p>
+
+<h2 data-i="h_feat"></h2>
+<div class="card"><ul data-i-list="feat"></ul></div>
+
+<h2 data-i="h_inst"></h2>
+<div class="card"><ol data-i-list="inst"></ol></div>
+
+<h2 data-i="h_bench"></h2>
+<div class="card">
+  <p data-i="bench_p"></p>
+  <table>
+    <thead><tr><th data-i="t_alg"></th><th data-i="t_crater"></th><th data-i="t_reads"></th></tr></thead>
+    <tbody>
+      <tr><td>VANILLA</td><td data-i="c_van"></td><td data-i="r_van"></td></tr>
+      <tr><td>RAY_CACHE</td><td data-i="c_ray"></td><td data-i="r_ray"></td></tr>
+      <tr><td>WAVEFRONT</td><td data-i="c_wave"></td><td data-i="r_wave"></td></tr>
+    </tbody>
+  </table>
+  <p class="mut" data-i="bench_note"></p>
+</div>
+
+<h2 data-i="h_status"></h2>
+<div class="card"><p data-i="status"></p></div>
+
+<footer><a id="repo" href="#">GitHub</a> · <a id="chlog" href="#" data-i="changelog"></a></footer>
+</div>
+
+<script>
+const T={
+en:{title:"Fast TNT, vanilla-accurate craters",lead:"TNT Optimizer replaces the explosion calculation with a much cheaper one. No explosion is ever cancelled — only the cost is reduced or deferred.",
+ h_feat:"Features",feat:["RAY_CACHE: identical crater to vanilla, far fewer world reads (tested)","WAVEFRONT: fastest, close crater, used automatically for small blasts","Merges identical TNT and groups dense blasts; time-budgeted block removal","Adaptive: relaxes or tightens limits with server TPS","In-game settings menu, 5 languages (en, tr, de, es, ru)","Per-world filter, bypass permission, public API, PlaceholderAPI and WorldGuard add-on"],
+ h_inst:"Install",inst:["Download the jar for your platform from the latest release.","Paper: drop it into <code>plugins/</code>. Fabric: into <code>mods/</code> (Mod Menu recommended).","Paper: open the menu with <code>/tntopt</code>."],
+ h_bench:"Benchmark",bench_p:"Measure on your own terrain with <code>/tntopt bench</code> (also works from the console: <code>tntopt bench &lt;world&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt;</code>). The CI smoke test prints the same table in its run summary.",
+ t_alg:"Algorithm",t_crater:"Crater",t_reads:"World reads",c_van:"reference",r_van:"baseline",c_ray:"identical to vanilla",r_ray:"much lower (see your bench)",c_wave:"close, not identical (≤ power 5)",r_wave:"lowest",
+ bench_note:"No numbers are quoted here on purpose: they depend heavily on terrain and power, so run the bench yourself.",
+ h_status:"Status",status:"Paper 26.1.2 is the main target. Fabric, older versions, Folia, NeoForge and Forge builds are experimental. See the changelog for what is verified.",changelog:"Changelog",dl:"Latest releases"},
+tr:{title:"Hızlı TNT, vanilla'ya uygun kraterler",lead:"TNT Optimizer, patlama hesabını çok daha ucuz bir yöntemle değiştirir. Hiçbir patlama iptal edilmez; yalnızca maliyet azaltılır veya ertelenir.",
+ h_feat:"Özellikler",feat:["RAY_CACHE: vanilla ile birebir aynı krater, çok daha az dünya okuması (testli)","WAVEFRONT: en hızlı, yakın krater, küçük patlamalarda otomatik kullanılır","Özdeş TNT'leri birleştirir, yoğun patlamaları gruplar; zaman bütçeli blok kaldırma","Uyumlu: sunucu TPS'ine göre sınırları gevşetir/sıkılaştırır","Oyun içi ayar menüsü, 5 dil (en, tr, de, es, ru)","Dünya filtresi, bypass yetkisi, genel API, PlaceholderAPI ve WorldGuard eklentisi"],
+ h_inst:"Kurulum",inst:["Platformuna uygun jar'ı son release'ten indir.","Paper: <code>plugins/</code> klasörüne. Fabric: <code>mods/</code> klasörüne (Mod Menu önerilir).","Paper: menüyü <code>/tntopt</code> ile aç."],
+ h_bench:"Ölçüm",bench_p:"Kendi arazinde <code>/tntopt bench</code> ile ölç (konsoldan da çalışır: <code>tntopt bench &lt;dünya&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt;</code>). CI duman testi aynı tabloyu çalışma özetinde basar.",
+ t_alg:"Algoritma",t_crater:"Krater",t_reads:"Dünya okuması",c_van:"referans",r_van:"taban",c_ray:"vanilla ile birebir",r_ray:"çok daha düşük (kendi bench'ine bak)",c_wave:"yakın, birebir değil (güç ≤ 5)",r_wave:"en düşük",
+ bench_note:"Bilerek sayı verilmiyor: sonuç arazi ve güce çok bağlı; bench'i kendin çalıştır.",
+ h_status:"Durum",status:"Ana hedef Paper 26.1.2. Fabric, eski sürümler, Folia, NeoForge ve Forge derlemeleri deneyseldir. Nelerin doğrulandığı için değişiklik günlüğüne bak.",changelog:"Değişiklik günlüğü",dl:"Son sürümler"},
+de:{title:"Schnelles TNT, vanillagetreue Krater",lead:"TNT Optimizer ersetzt die Explosionsberechnung durch eine deutlich günstigere. Keine Explosion wird abgebrochen — nur die Kosten sinken oder werden verschoben.",
+ h_feat:"Funktionen",feat:["RAY_CACHE: identischer Krater wie Vanilla, weit weniger Weltzugriffe (getestet)","WAVEFRONT: am schnellsten, ähnlicher Krater, automatisch bei kleinen Explosionen","Verschmilzt identisches TNT, gruppiert dichte Explosionen; zeitbudgetiertes Blockentfernen","Adaptiv: lockert oder verschärft Grenzen nach Server-TPS","Menü im Spiel, 5 Sprachen (en, tr, de, es, ru)","Weltfilter, Bypass-Recht, öffentliche API, PlaceholderAPI- und WorldGuard-Zusatz"],
+ h_inst:"Installation",inst:["Lade das JAR für deine Plattform vom neuesten Release.","Paper: nach <code>plugins/</code>. Fabric: nach <code>mods/</code> (Mod Menu empfohlen).","Paper: Menü mit <code>/tntopt</code> öffnen."],
+ h_bench:"Benchmark",bench_p:"Miss auf deinem eigenen Gelände mit <code>/tntopt bench</code> (auch von der Konsole: <code>tntopt bench &lt;Welt&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt;</code>). Der CI-Smoke-Test gibt dieselbe Tabelle in der Zusammenfassung aus.",
+ t_alg:"Algorithmus",t_crater:"Krater",t_reads:"Weltzugriffe",c_van:"Referenz",r_van:"Basis",c_ray:"identisch zu Vanilla",r_ray:"deutlich niedriger (eigener Bench)",c_wave:"ähnlich, nicht identisch (≤ Stärke 5)",r_wave:"am niedrigsten",
+ bench_note:"Absichtlich keine Zahlen: sie hängen stark von Gelände und Stärke ab — führe den Bench selbst aus.",
+ h_status:"Status",status:"Hauptziel ist Paper 26.1.2. Fabric, ältere Versionen, Folia, NeoForge und Forge sind experimentell. Was verifiziert ist, steht im Changelog.",changelog:"Changelog",dl:"Neueste Releases"},
+es:{title:"TNT rápido, cráteres fieles a vanilla",lead:"TNT Optimizer sustituye el cálculo de explosiones por uno mucho más barato. Ninguna explosión se cancela: solo se reduce o aplaza el coste.",
+ h_feat:"Características",feat:["RAY_CACHE: cráter idéntico a vanilla, muchas menos lecturas del mundo (probado)","WAVEFRONT: el más rápido, cráter cercano, automático en explosiones pequeñas","Fusiona TNT idéntico y agrupa explosiones densas; retirada de bloques con presupuesto de tiempo","Adaptativo: afloja o aprieta límites según los TPS","Menú en el juego, 5 idiomas (en, tr, de, es, ru)","Filtro de mundos, permiso bypass, API pública, complemento de PlaceholderAPI y WorldGuard"],
+ h_inst:"Instalación",inst:["Descarga el jar de tu plataforma desde la última release.","Paper: en <code>plugins/</code>. Fabric: en <code>mods/</code> (se recomienda Mod Menu).","Paper: abre el menú con <code>/tntopt</code>."],
+ h_bench:"Benchmark",bench_p:"Mide en tu propio terreno con <code>/tntopt bench</code> (también desde la consola: <code>tntopt bench &lt;mundo&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt;</code>). La prueba de humo de CI imprime la misma tabla en su resumen.",
+ t_alg:"Algoritmo",t_crater:"Cráter",t_reads:"Lecturas del mundo",c_van:"referencia",r_van:"base",c_ray:"idéntico a vanilla",r_ray:"mucho menor (mide tú)",c_wave:"cercano, no idéntico (≤ potencia 5)",r_wave:"el menor",
+ bench_note:"No se citan cifras a propósito: dependen mucho del terreno y la potencia; ejecuta el bench tú mismo.",
+ h_status:"Estado",status:"El objetivo principal es Paper 26.1.2. Las compilaciones de Fabric, versiones antiguas, Folia, NeoForge y Forge son experimentales. Consulta el changelog para ver qué está verificado.",changelog:"Registro de cambios",dl:"Últimas releases"},
+ru:{title:"Быстрый TNT, кратеры как в vanilla",lead:"TNT Optimizer заменяет расчёт взрывов гораздо более дешёвым. Ни один взрыв не отменяется — снижается или откладывается только стоимость.",
+ h_feat:"Возможности",feat:["RAY_CACHE: кратер идентичен vanilla, намного меньше обращений к миру (протестировано)","WAVEFRONT: самый быстрый, близкий кратер, автоматически для малых взрывов","Объединяет одинаковый TNT, группирует плотные взрывы; удаление блоков с бюджетом времени","Адаптивность: ослабляет или ужесточает лимиты по TPS","Меню в игре, 5 языков (en, tr, de, es, ru)","Фильтр миров, право bypass, публичный API, дополнение для PlaceholderAPI и WorldGuard"],
+ h_inst:"Установка",inst:["Скачайте jar для своей платформы из последнего релиза.","Paper: в <code>plugins/</code>. Fabric: в <code>mods/</code> (рекомендуется Mod Menu).","Paper: откройте меню командой <code>/tntopt</code>."],
+ h_bench:"Бенчмарк",bench_p:"Измерьте на своей местности командой <code>/tntopt bench</code> (работает и из консоли: <code>tntopt bench &lt;мир&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt;</code>). Дымовой тест CI выводит такую же таблицу в сводке.",
+ t_alg:"Алгоритм",t_crater:"Кратер",t_reads:"Обращения к миру",c_van:"эталон",r_van:"база",c_ray:"идентичен vanilla",r_ray:"намного ниже (измерьте сами)",c_wave:"близкий, не идентичный (мощность ≤ 5)",r_wave:"самые низкие",
+ bench_note:"Цифры намеренно не приводятся: они сильно зависят от местности и мощности — запустите бенчмарк сами.",
+ h_status:"Статус",status:"Основная цель — Paper 26.1.2. Сборки Fabric, старых версий, Folia, NeoForge и Forge экспериментальные. Что проверено — см. журнал изменений.",changelog:"Журнал изменений",dl:"Последние релизы"}
+};
+const names={en:"EN",tr:"TR",de:"DE",es:"ES",ru:"RU"};
+let cur=(localStorage.getItem("lang")||navigator.language||"en").slice(0,2);if(!T[cur])cur="en";
+// GitHub Pages adresinden sahip/depo çıkarılır: https://sahip.github.io/depo/
+const m=location.hostname.match(/^([^.]+)\.github\.io$/);const owner=m?m[1]:null;const repo=owner?location.pathname.split("/")[1]:null;
+const base=owner&&repo?`https://github.com/${owner}/${repo}`:"https://github.com";
+function render(){
+  const t=T[cur];document.documentElement.lang=cur;
+  document.querySelectorAll("[data-i]").forEach(e=>{const v=t[e.dataset.i];if(v!==undefined)e.innerHTML=v});
+  document.querySelectorAll("[data-i-list]").forEach(e=>{e.innerHTML=t[e.dataset.iList].map(x=>"<li>"+x+"</li>").join("")});
+  document.getElementById("dl").innerHTML=`<a class="btn" href="${base}/releases">${t.dl}</a>`;
+  document.getElementById("repo").href=base;document.getElementById("chlog").href=base+"/blob/main/CHANGELOG.md";
+  document.getElementById("lang").innerHTML=Object.keys(T).map(k=>`<button class="${k===cur?"on":""}" data-k="${k}">${names[k]}</button>`).join("");
+  document.querySelectorAll("#lang button").forEach(b=>b.onclick=()=>{cur=b.dataset.k;localStorage.setItem("lang",cur);render()});
+}
+render();
+</script>
+</body>
+</html>

@@ -66,6 +66,9 @@ public final class Explosions implements Listener {
     private record Job(World world, double x, double y, double z, float power, boolean fire,
                        Entity igniter, Entity source, int k) {}
 
+    /** Aynı patlamada birebir aynı konum+boydaki entity'ler (üst üste yığılmış mob/eşya) için maruz kalma önbelleği anahtarı. */
+    private record ExpKey(double x, double y, double z, double h) {}
+
     private record DropKey(World world, Material mat, long cell) {}
 
     private record MKey(World w, double x, double y, double z, double vx, double vy, double vz,
@@ -90,6 +93,8 @@ public final class Explosions implements Listener {
     private final ExplosionGrouper grouper = new ExplosionGrouper();
     private final ArrayDeque<ExplosionGrouper.Group> groupQueue = new ArrayDeque<>();
     private final Set<TNTPrimed> tracked = new LinkedHashSet<>();
+    /** API ile eklenen konum muafiyetleri (örn. bölge koruma bayrağı). */
+    final java.util.concurrent.CopyOnWriteArrayList<java.util.function.Predicate<Location>> exemptions = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final Map<UUID, Integer> extra = new HashMap<>();
 
     private boolean inVanilla;
@@ -155,9 +160,26 @@ public final class Explosions implements Listener {
 
     // ---- olaylar ----
 
+    /** Muaf dünya veya `tntoptimizer.bypass` yetkili oyuncunun tutuşturduğu TNT: tamamen vanilla yolu. */
+    private boolean exempt(Entity ent) {
+        if (!s.worldActive(ent.getWorld())) return true;
+        if (ent instanceof TNTPrimed t && t.getSource() instanceof Player p && p.hasPermission("tntoptimizer.bypass")) return true;
+        if (!exemptions.isEmpty()) {
+            Location l = ent.getLocation();
+            for (java.util.function.Predicate<Location> x : exemptions) {
+                try {
+                    if (x.test(l)) return true;
+                } catch (Throwable ignored) {
+                    // hatalı üçüncü taraf muafiyeti motoru bozmasın
+                }
+            }
+        }
+        return false;
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onSpawn(EntitySpawnEvent e) {
-        if (s.enabled && s.engine && s.mergeTnt && e.getEntity() instanceof TNTPrimed t) tracked.add(t);
+        if (s.enabled && s.engine && s.mergeTnt && e.getEntity() instanceof TNTPrimed t && !exempt(t)) tracked.add(t);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -165,6 +187,10 @@ public final class Explosions implements Listener {
         if (inVanilla || !s.enabled) return;
         Entity ent = e.getEntity();
         if (s.tntOnly && !isTnt(ent)) return;
+        if (exempt(ent)) {
+            if (ent instanceof TNTPrimed t) tracked.remove(t);
+            return; // vanilla devam etsin
+        }
 
         int k = 1;
         if (ent instanceof TNTPrimed t) {
@@ -375,7 +401,12 @@ public final class Explosions implements Listener {
             fireSpots = new long[f.size()];
             for (int i = 0; i < fireSpots.length; i++) fireSpots[i] = f.get(i);
         }
-        float chance = Math.max(0f, Math.min(1f, yield)) * s.dropPercent / 100f;
+        float y0 = Math.max(0f, Math.min(1f, yield));
+        if (s.respectGamerules) {
+            if (!GameRuleCompat.blockDrops(w)) y0 = 0f; // doTileDrops / blockDrops kapalı
+            else if (isTnt(j.source()) && GameRuleCompat.tntDropDecay(w) && j.power() > 1f) y0 = Math.min(y0, 1f / j.power());
+        }
+        float chance = y0 * s.dropPercent / 100f;
         queue.add(new Pending(w, toBreak, fireSpots, chance, j.igniter()));
 
         if (effectsThisTick < effectsBudget()) {
@@ -394,6 +425,7 @@ public final class Explosions implements Listener {
         Collection<Entity> list = w.getNearbyEntities(
                 new BoundingBox(j.x() - r, j.y() - r, j.z() - r, j.x() + r, j.y() + r, j.z() + r));
         DamageSource src = null;
+        Map<ExpKey, Double> expCache = list.size() >= 8 ? new HashMap<>() : null; // yalnızca kalabalıkta
         for (Entity ent : list) {
             if (ent == j.source() || !ent.isValid()) continue;
             if (ent instanceof Hanging || ent instanceof Display || ent instanceof Marker || ent instanceof Interaction) continue;
@@ -408,7 +440,15 @@ public final class Explosions implements Listener {
             double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (len == 0.0) continue;
 
-            double seen = (ent instanceof TNTPrimed) ? 1.0 : exposure(probe, j, ent);
+            double seen;
+            if (ent instanceof TNTPrimed) {
+                seen = 1.0;
+            } else if (expCache == null) {
+                seen = exposure(probe, j, ent);
+            } else { // birebir aynı konum ve boy => ışın sonucu da birebir aynı (sonuç değişmez)
+                seen = expCache.computeIfAbsent(new ExpKey(el.getX(), el.getY(), el.getZ(), ent.getHeight()),
+                        k -> exposure(probe, j, ent));
+            }
             double impact = (1.0 - dist) * seen;
             if (impact <= 0.0) continue;
 

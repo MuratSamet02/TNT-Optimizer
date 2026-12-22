@@ -69,6 +69,13 @@ public final class TntOptimizerPlugin extends JavaPlugin implements TabExecutor 
             }
         }, 1L, 1L);
 
+        getServer().getServicesManager().register(dev.tntoptimizer.api.TntOptimizerApi.class,
+                new ApiImpl(settings, explosions), this, org.bukkit.plugin.ServicePriority.Normal);
+
+        UpdateChecker updates = new UpdateChecker(this, settings);
+        getServer().getPluginManager().registerEvents(updates, this);
+        updates.start();
+
         startMetrics();
 
         var cmd = getCommand("tntopt");
@@ -95,6 +102,7 @@ public final class TntOptimizerPlugin extends JavaPlugin implements TabExecutor 
 
     @Override
     public void onDisable() {
+        getServer().getServicesManager().unregisterAll(this);
         if (explosions != null) explosions.flushAll();
     }
 
@@ -102,20 +110,80 @@ public final class TntOptimizerPlugin extends JavaPlugin implements TabExecutor 
      * Dünyayı DEĞİŞTİRMEDEN, bulunduğun yerde ölçüm: vanilla tarzı hesap ile bizim algoritmalar
      * (süre, dünya okuma sayısı, krater büyüklüğü). Kullanım: /tntopt bench [güç] [tekrar]
      */
-    private void bench(Player p, String[] args) {
+    /** /tntopt worlds [mode <whitelist|blacklist> | add <dünya> | remove <dünya>] */
+    private void worldsCommand(CommandSender sender, String[] args) {
+        String sub = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+        switch (sub) {
+            case "mode" -> {
+                if (args.length < 3 || !(args[2].equalsIgnoreCase("whitelist") || args[2].equalsIgnoreCase("blacklist"))) {
+                    send(sender, tr(sender, "worlds.usage"), NamedTextColor.RED);
+                    return;
+                }
+                settings.worldsMode = args[2].toLowerCase(Locale.ROOT);
+                settings.save();
+                send(sender, tr(sender, "worlds.mode_set", settings.worldsMode), NamedTextColor.GREEN);
+            }
+            case "add", "remove" -> {
+                if (args.length < 3) {
+                    send(sender, tr(sender, "worlds.usage"), NamedTextColor.RED);
+                    return;
+                }
+                boolean add = sub.equals("add");
+                settings.worldsList.removeIf(n -> n.equalsIgnoreCase(args[2]));
+                if (add) settings.worldsList.add(args[2]);
+                settings.save();
+                send(sender, tr(sender, add ? "worlds.added" : "worlds.removed", args[2]), NamedTextColor.GREEN);
+            }
+            case "" -> {
+                send(sender, tr(sender, "worlds.info", settings.worldsMode,
+                        settings.worldsList.isEmpty() ? "-" : String.join(", ", settings.worldsList)), NamedTextColor.YELLOW);
+                send(sender, tr(sender, "worlds.usage"), NamedTextColor.GRAY);
+            }
+            default -> send(sender, tr(sender, "worlds.usage"), NamedTextColor.RED);
+        }
+    }
+
+    private void benchCommand(CommandSender sender, String[] args) {
+        Location loc;
+        int base;
+        if (sender instanceof Player pl) {
+            loc = pl.getLocation();
+            base = 1;
+        } else {
+            // konsol: bench <dünya> <x> <y> <z> [güç] [tekrar]
+            World w = args.length >= 5 ? org.bukkit.Bukkit.getWorld(args[1]) : null;
+            if (args.length < 5) {
+                send(sender, tr(sender, "bench.console_usage"), NamedTextColor.RED);
+                return;
+            }
+            try {
+                loc = new Location(w, Double.parseDouble(args[2]), Double.parseDouble(args[3]),
+                        Double.parseDouble(args[4]));
+            } catch (NumberFormatException e) {
+                loc = null;
+            }
+            if (w == null || loc == null) {
+                send(sender, tr(sender, "bench.no_world"), NamedTextColor.RED);
+                return;
+            }
+            base = 5;
+        }
         float power = 4f;
         int maxRuns = 30;
         try {
-            if (args.length > 1) power = Math.max(1f, Math.min(30f, Float.parseFloat(args[1])));
+            if (args.length > base) power = Math.max(1f, Math.min(30f, Float.parseFloat(args[base])));
         } catch (NumberFormatException ignored) {
             // varsayılan
         }
         try {
-            if (args.length > 2) maxRuns = Math.max(1, Math.min(100, Integer.parseInt(args[2])));
+            if (args.length > base + 1) maxRuns = Math.max(1, Math.min(100, Integer.parseInt(args[base + 1])));
         } catch (NumberFormatException ignored) {
             // varsayılan
         }
-        Location l = p.getLocation();
+        bench(sender, loc, power, maxRuns);
+    }
+
+    private void bench(CommandSender p, Location l, float power, int maxRuns) {
         World w = l.getWorld();
         double cx = l.getX(), cy = l.getY() + 0.5, cz = l.getZ();
 
@@ -164,6 +232,14 @@ public final class TntOptimizerPlugin extends JavaPlugin implements TabExecutor 
                 num("%.0f", blocks[1] * 100.0 / Math.max(1, blocks[0])),
                 num("%.0f", blocks[2] * 100.0 / Math.max(1, blocks[0]))), NamedTextColor.AQUA);
         send(p, tr(p, "bench.tip"), NamedTextColor.GRAY);
+        if (!(p instanceof Player)) {
+            // makine okunur satır (CI): teknik çıktı, çevrilmez
+            send(p, String.format(Locale.ROOT,
+                    "BENCH_RESULT vanilla_us=%.0f fast_us=%.0f wave_us=%.0f vanilla_reads=%d fast_reads=%d wave_reads=%d"
+                            + " vanilla_blocks=%d fast_blocks=%d wave_blocks=%d",
+                    us[0], us[1], us[2], reads[0], reads[1], reads[2], blocks[0], blocks[1], blocks[2]),
+                    NamedTextColor.GRAY);
+        }
     }
 
     @Override
@@ -178,10 +254,7 @@ public final class TntOptimizerPlugin extends JavaPlugin implements TabExecutor 
                     explosions.fastCount, explosions.groupedCount, explosions.mergedCount,
                     explosions.deferredCount, explosions.removedBlocks, Math.round(explosions.scale() * 100)),
                     NamedTextColor.AQUA);
-            case "bench" -> {
-                if (sender instanceof Player pl) bench(pl, args);
-                else send(sender, tr(sender, "bench.players_only"), NamedTextColor.RED);
-            }
+            case "bench" -> benchCommand(sender, args);
             case "preset" -> {
                 if (args.length < 2 || !settings.applyPreset(args[1])) {
                     send(sender, tr(sender, "preset.usage"), NamedTextColor.RED);
@@ -199,6 +272,7 @@ public final class TntOptimizerPlugin extends JavaPlugin implements TabExecutor 
                     send(sender, tr(sender, "lang.set", settings.languageLabel(langOf(sender))), NamedTextColor.GREEN);
                 }
             }
+            case "worlds" -> worldsCommand(sender, args);
             case "debug" -> {
                 send(sender, tr(sender, "debug.tick", num("%.2f", explosions.lastTickMs),
                         num("%.2f", explosions.maxTickMs), num("%.2f", explosions.maxRunMs)), NamedTextColor.YELLOW);
@@ -220,8 +294,14 @@ public final class TntOptimizerPlugin extends JavaPlugin implements TabExecutor 
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length == 1) return List.of("gui", "reload", "stats", "debug", "preset", "bench", "lang");
+        if (args.length == 1) return List.of("gui", "reload", "stats", "debug", "preset", "bench", "lang", "worlds");
         if (args.length == 2 && args[0].equalsIgnoreCase("preset")) return List.of("vanilla", "balanced", "performance", "lowend");
+        if (args.length == 2 && args[0].equalsIgnoreCase("worlds")) return List.of("mode", "add", "remove");
+        if (args.length == 3 && args[0].equalsIgnoreCase("worlds")) {
+            if (args[1].equalsIgnoreCase("mode")) return List.of("whitelist", "blacklist");
+            if (args[1].equalsIgnoreCase("add")) return org.bukkit.Bukkit.getWorlds().stream().map(org.bukkit.World::getName).toList();
+            if (args[1].equalsIgnoreCase("remove")) return settings.worldsList;
+        }
         if (args.length == 2 && args[0].equalsIgnoreCase("lang")) return List.of("auto", "en", "tr", "de", "es", "ru");
         return List.of();
     }

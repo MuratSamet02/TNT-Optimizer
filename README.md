@@ -83,7 +83,7 @@ In an internal test (flat terrain, power 4) world reads dropped from about **10,
 | `/tntopt stats` | Shows statistics |
 | `/tntopt debug` | Diagnostics: tick times, queues, TPS |
 | `/tntopt preset <name>` | Applies a preset: `vanilla`, `balanced`, `performance`, `lowend` |
-| `/tntopt bench [power] [runs]` | Read-only benchmark at your position: vanilla-style vs our algorithms (time, world reads, crater) |
+| `/tntopt bench [power] [runs]` (console: `bench <world> <x> <y> <z> [power] [runs]`) | Read-only benchmark at your position: vanilla-style vs our algorithms (time, world reads, crater) |
 | `/tntopt lang <code>` | Sets the language (auto/en/tr/de/es/ru) |
 
 Permission: `tntoptimizer.admin` (default: op)
@@ -122,7 +122,8 @@ Algorithm, scope (TNT only / all explosions), AUTO limit, resistance factor, ada
 - **On Fabric**, block removal still uses vanilla code, so very large blasts are not accelerated there.
 - **Grouping (Paper)** computes dense blasts at the start of the next tick; below the threshold the vanilla path runs unchanged.
 - **Fabric merging** applies at most 128 explosions per merged TNT (and about 30 ms per tick).
-- **Gamerules (Paper):** the engine does not read `doTileDrops` or `tntExplosionDropDecay`; use `drop-percent` instead.
+- **Gamerules (Paper):** the engine honors the block-drops rule (`doTileDrops`/`blockDrops`) and `tntExplosionDropDecay` (`respect-gamerules: true`); read via reflection, falls back to vanilla defaults if the API differs.
+- **Integrations (experimental):** developer API (`TntOptimizerApi` via `ServicesManager`), optional add-on jar with PlaceholderAPI placeholders (`%tntopt_scale%`, `_tps`, `_fast`, …) and a WorldGuard flag `tnt-optimizer`; see `docs/API.md`.
 - Other plugins/mods that change explosion code may conflict.
 
 ### ❓ FAQ
@@ -230,7 +231,7 @@ MIT
 | `/tntopt stats` | İstatistikleri gösterir |
 | `/tntopt debug` | Teşhis: tick süreleri, kuyruklar, TPS |
 | `/tntopt preset <name>` | Ön ayar uygular: `vanilla`, `balanced`, `performance`, `lowend` |
-| `/tntopt bench [power] [runs]` | Bulunduğun yerde (dünyayı değiştirmeden) kıyaslama: vanilla tarzı ve bizim algoritmalar (süre, okuma, krater) |
+| `/tntopt bench [power] [runs]` (console: `bench <world> <x> <y> <z> [power] [runs]`) | Bulunduğun yerde (dünyayı değiştirmeden) kıyaslama: vanilla tarzı ve bizim algoritmalar (süre, okuma, krater) |
 | `/tntopt lang <code>` | Dili ayarlar (auto/en/tr/de/es/ru) |
 
 Yetki: `tntoptimizer.admin` (varsayılan: op)
@@ -269,7 +270,8 @@ Algoritma, kapsam (sadece TNT / tüm patlamalar), AUTO sınırı, direnç çarpa
 - **Fabric'te** blok kaldırma vanilla koduyla yapılır; çok büyük patlamalarda bu kısım hızlandırılmamıştır.
 - **Gruplama (Paper)** yoğun patlamaları sonraki tick'in başında hesaplar; eşiğin altında vanilla yolu aynen çalışır.
 - **Fabric'te birleştirme**, birleşen TNT başına en fazla 128 patlama uygular (ve tick başına yaklaşık 30 ms).
-- **Oyun kuralları (Paper):** motor `doTileDrops` ve `tntExplosionDropDecay` kurallarını okumaz; bunun yerine `drop-percent` kullanın.
+- **Oyun kuralları (Paper):** motor blok düşürme kuralını (`doTileDrops`/`blockDrops`) ve `tntExplosionDropDecay`'i dikkate alır (`respect-gamerules: true`); yansımayla okunur, API farklıysa vanilla varsayılanına döner.
+- **Entegrasyonlar (deneysel):** geliştirici API'si (`ServicesManager` ile `TntOptimizerApi`), PlaceholderAPI yer tutucuları (`%tntopt_scale%`, `_tps`, `_fast`, …) ve WorldGuard bayrağı `tnt-optimizer` içeren isteğe bağlı ek eklenti jar'ı; bkz. `docs/API.md`.
 - Patlama kodunu değiştiren diğer eklenti/modlarla uyumsuzluk olabilir.
 
 ### ❓ Sık sorulanlar
@@ -377,7 +379,7 @@ In einem internen Test (flaches Gelände, Stärke 4) sanken die Weltzugriffe von
 | `/tntopt stats` | Zeigt Statistiken |
 | `/tntopt debug` | Diagnose: Tick-Zeiten, Warteschlangen, TPS |
 | `/tntopt preset <name>` | Wendet ein Preset an: `vanilla`, `balanced`, `performance`, `lowend` |
-| `/tntopt bench [power] [runs]` | Schreibgeschützter Benchmark an deiner Position: Vanilla-Stil vs. unsere Algorithmen (Zeit, Lesezugriffe, Krater) |
+| `/tntopt bench [power] [runs]` (console: `bench <world> <x> <y> <z> [power] [runs]`) | Schreibgeschützter Benchmark an deiner Position: Vanilla-Stil vs. unsere Algorithmen (Zeit, Lesezugriffe, Krater) |
 | `/tntopt lang <code>` | Stellt die Sprache ein (auto/en/tr/de/es/ru) |
 
 Berechtigung: `tntoptimizer.admin` (Standard: OP)
@@ -416,7 +418,8 @@ Algorithmus, Umfang (nur TNT / alle Explosionen), AUTO-Grenze, Widerstandsfaktor
 - **Auf Fabric** nutzt die Blockentfernung weiter den Vanilla-Code; sehr große Explosionen werden dort nicht beschleunigt.
 - **Gruppierung (Paper)** berechnet dichte Explosionen zu Beginn des nächsten Ticks; unterhalb der Schwelle läuft der Vanilla-Weg unverändert.
 - **Zusammenführen auf Fabric** wendet pro zusammengeführtem TNT höchstens 128 Explosionen an (und etwa 30 ms pro Tick).
-- **Spielregeln (Paper):** Die Engine liest `doTileDrops` und `tntExplosionDropDecay` nicht; nutze stattdessen `drop-percent`.
+- **Spielregeln (Paper):** Die Engine beachtet die Block-Drop-Regel (`doTileDrops`/`blockDrops`) und `tntExplosionDropDecay` (`respect-gamerules: true`); per Reflexion gelesen, bei abweichender API gelten Vanilla-Standardwerte.
+- **Integrationen (experimentell):** Entwickler-API (`TntOptimizerApi` über `ServicesManager`), optionales Zusatz-JAR mit PlaceholderAPI-Platzhaltern (`%tntopt_scale%`, `_tps`, `_fast`, …) und WorldGuard-Flag `tnt-optimizer`; siehe `docs/API.md`.
 - Andere Plugins/Mods, die den Explosionscode ändern, können Konflikte verursachen.
 
 ### ❓ FAQ
@@ -524,7 +527,7 @@ En una prueba interna (terreno plano, potencia 4) las lecturas del mundo bajaron
 | `/tntopt stats` | Muestra estadísticas |
 | `/tntopt debug` | Diagnóstico: tiempos de tick, colas, TPS |
 | `/tntopt preset <name>` | Aplica un preajuste: `vanilla`, `balanced`, `performance`, `lowend` |
-| `/tntopt bench [power] [runs]` | Benchmark de solo lectura en tu posición: estilo vanilla frente a nuestros algoritmos (tiempo, lecturas, cráter) |
+| `/tntopt bench [power] [runs]` (console: `bench <world> <x> <y> <z> [power] [runs]`) | Benchmark de solo lectura en tu posición: estilo vanilla frente a nuestros algoritmos (tiempo, lecturas, cráter) |
 | `/tntopt lang <code>` | Establece el idioma (auto/en/tr/de/es/ru) |
 
 Permiso: `tntoptimizer.admin` (por defecto: op)
@@ -563,7 +566,8 @@ Algoritmo, alcance (solo TNT / todas las explosiones), límite de AUTO, factor d
 - **En Fabric**, la eliminación de bloques sigue usando el código de vanilla, así que las explosiones muy grandes no se aceleran ahí.
 - **La agrupación (Paper)** calcula las explosiones densas al inicio del siguiente tick; por debajo del umbral el camino de vanilla se ejecuta sin cambios.
 - **La fusión en Fabric** aplica como máximo 128 explosiones por TNT fusionado (y unos 30 ms por tick).
-- **Reglas de juego (Paper):** el motor no lee `doTileDrops` ni `tntExplosionDropDecay`; usa `drop-percent`.
+- **Reglas de juego (Paper):** el motor respeta la regla de drops de bloques (`doTileDrops`/`blockDrops`) y `tntExplosionDropDecay` (`respect-gamerules: true`); se leen por reflexión y, si la API difiere, se usan los valores vanilla.
+- **Integraciones (experimental):** API para desarrolladores (`TntOptimizerApi` vía `ServicesManager`), jar adicional opcional con marcadores de PlaceholderAPI (`%tntopt_scale%`, `_tps`, `_fast`, …) y bandera de WorldGuard `tnt-optimizer`; ver `docs/API.md`.
 - Otros plugins/mods que cambien el código de explosiones pueden entrar en conflicto.
 
 ### ❓ Preguntas frecuentes
@@ -671,7 +675,7 @@ MIT
 | `/tntopt stats` | Показывает статистику |
 | `/tntopt debug` | Диагностика: время тиков, очереди, TPS |
 | `/tntopt preset <name>` | Применяет пресет: `vanilla`, `balanced`, `performance`, `lowend` |
-| `/tntopt bench [power] [runs]` | Тест только для чтения на вашей позиции: ванильный стиль против наших алгоритмов (время, чтения, кратер) |
+| `/tntopt bench [power] [runs]` (console: `bench <world> <x> <y> <z> [power] [runs]`) | Тест только для чтения на вашей позиции: ванильный стиль против наших алгоритмов (время, чтения, кратер) |
 | `/tntopt lang <code>` | Устанавливает язык (auto/en/tr/de/es/ru) |
 
 Право: `tntoptimizer.admin` (по умолчанию: оператор)
@@ -710,7 +714,8 @@ MIT
 - **На Fabric** удаление блоков по-прежнему выполняется ванильным кодом, поэтому очень крупные взрывы там не ускоряются.
 - **Группировка (Paper)** считает плотные взрывы в начале следующего тика; ниже порога ванильный путь работает без изменений.
 - **Объединение на Fabric** применяет не более 128 взрывов на объединённый TNT (и около 30 мс за тик).
-- **Игровые правила (Paper):** движок не читает `doTileDrops` и `tntExplosionDropDecay`; используйте `drop-percent`.
+- **Игровые правила (Paper):** движок учитывает правило выпадения блоков (`doTileDrops`/`blockDrops`) и `tntExplosionDropDecay` (`respect-gamerules: true`); читаются через рефлексию, при другом API — значения по умолчанию как в vanilla.
+- **Интеграции (экспериментально):** API для разработчиков (`TntOptimizerApi` через `ServicesManager`), необязательный дополнительный jar с плейсхолдерами PlaceholderAPI (`%tntopt_scale%`, `_tps`, `_fast`, …) и флагом WorldGuard `tnt-optimizer`; см. `docs/API.md`.
 - Другие плагины/моды, меняющие код взрывов, могут конфликтовать.
 
 ### ❓ Частые вопросы

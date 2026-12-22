@@ -27,12 +27,18 @@ public final class PaperSettings {
     public boolean mergeDrops;
     public boolean fire;
     public boolean damageEntities;
+    public boolean respectGamerules;
+    public boolean updateCheck;
+    public String updateRepo = "";
     public int explosionsPerTick;
     public int effectsPerTick;
     public int tickBudgetMs;
     public float maxVelocity;
     public int metricsPluginId;
     public String language = "auto";
+    /** "blacklist": listedeki dünyalar muaf; "whitelist": yalnızca listedeki dünyalar optimize edilir. */
+    public String worldsMode = "blacklist";
+    public java.util.List<String> worldsList = new java.util.ArrayList<>();
 
     public PaperSettings(org.bukkit.plugin.java.JavaPlugin plugin) {
         this.plugin = plugin;
@@ -59,6 +65,9 @@ public final class PaperSettings {
         mergeDrops = c.getBoolean("merge-drops", true);
         fire = c.getBoolean("fire", false);
         damageEntities = c.getBoolean("damage-entities", true);
+        respectGamerules = c.getBoolean("respect-gamerules", true);
+        updateCheck = c.getBoolean("update-check.enabled", false);
+        updateRepo = c.getString("update-check.repo", "").trim();
         explosionsPerTick = Math.max(0, c.getInt("explosions-per-tick", 0));
         effectsPerTick = Math.max(0, c.getInt("effects-per-tick", 6));
         tickBudgetMs = Math.max(2, Math.min(40, c.getInt("tick-time-budget-ms", 12)));
@@ -66,6 +75,8 @@ public final class PaperSettings {
         metricsPluginId = Math.max(0, c.getInt("metrics-plugin-id", 0));
         String lg = c.getString("language", "auto");
         language = I18n.isValidSetting(lg) ? lg.toLowerCase() : "auto";
+        worldsMode = "whitelist".equalsIgnoreCase(c.getString("worlds.mode", "blacklist")) ? "whitelist" : "blacklist";
+        worldsList = new java.util.ArrayList<>(c.getStringList("worlds.list"));
     }
 
     public void save() {
@@ -88,12 +99,17 @@ public final class PaperSettings {
         c.set("merge-drops", mergeDrops);
         c.set("fire", fire);
         c.set("damage-entities", damageEntities);
+        c.set("respect-gamerules", respectGamerules);
+        c.set("update-check.enabled", updateCheck);
+        c.set("update-check.repo", updateRepo);
         c.set("explosions-per-tick", explosionsPerTick);
         c.set("effects-per-tick", effectsPerTick);
         c.set("tick-time-budget-ms", tickBudgetMs);
         c.set("max-velocity", maxVelocity);
         c.set("metrics-plugin-id", metricsPluginId);
         c.set("language", language);
+        c.set("worlds.mode", worldsMode);
+        c.set("worlds.list", worldsList);
         plugin.saveConfig();
     }
 
@@ -124,6 +140,19 @@ public final class PaperSettings {
             }
         }
         return true;
+    }
+
+    /** Bu dünyada motor çalışsın mı? (worlds.mode / worlds.list) */
+    public boolean worldActive(org.bukkit.World w) {
+        if (w == null) return true;
+        boolean listed = false;
+        for (String n : worldsList) {
+            if (n.equalsIgnoreCase(w.getName())) {
+                listed = true;
+                break;
+            }
+        }
+        return worldsMode.equals("whitelist") == listed;
     }
 
     /** "auto" ise verilen yerel ayara (oyuncu/sistem), değilse sabit dile göre. */

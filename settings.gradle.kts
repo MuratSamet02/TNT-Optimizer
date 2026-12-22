@@ -16,6 +16,7 @@ rootProject.name = "TNT-Optimizer"
 //   -Pforge=true     -> forge (26.1.2)
 //   -Pfolia=true     -> paperfolia (26.1.2)
 //   -Pbstats=true    -> paperstats (bStats'lı Paper jar)
+//   -Pintegrations=true -> paperintegrations (PlaceholderAPI + WorldGuard, ayrı eklenti jar'ı)
 fun flag(name: String) = providers.gradleProperty(name).orNull == "true"
 
 when {
@@ -24,5 +25,6 @@ when {
     flag("forge") -> include("forge")
     flag("folia") -> include("paperfolia")
     flag("bstats") -> include("paperstats")
+    flag("integrations") -> include("paper", "paperintegrations")
     else -> include("paper", "fabric")
 }

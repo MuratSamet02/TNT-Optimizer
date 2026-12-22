@@ -16,7 +16,7 @@ java {
 val nfVersion = (findProperty("neoVersion") as String?) ?: "26.1.2.12-beta"
 
 neoForge {
-    version.set(nfVersion)
+    version = nfVersion
 }
 
 sourceSets.main {

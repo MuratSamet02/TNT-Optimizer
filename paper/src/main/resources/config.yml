@@ -45,6 +45,8 @@ drop-percent: 100
 merge-drops: true
 fire: false
 damage-entities: true
+# Honor the block-drops gamerule (doTileDrops) and tntExplosionDropDecay (read per world, version-safe).
+respect-gamerules: true
 
 # Max explosions computed per tick (0 = unlimited). The rest are NOT cancelled, only deferred to the next tick.
 explosions-per-tick: 0
@@ -57,6 +59,22 @@ tick-time-budget-ms: 12
 # Max velocity (blocks/tick) an explosion can give an entity. 0 = unlimited.
 # Prevents huge TNT stacks from launching players far away and flooding the connection.
 max-velocity: 10.0
+
+# --- Per-world control ---
+# mode: blacklist = the listed worlds are exempt (vanilla path); whitelist = only the listed worlds are optimized.
+# An empty blacklist (default) optimizes every world. Also editable with /tntopt worlds.
+# Players with the permission tntoptimizer.bypass (default: nobody, not even ops) get the vanilla path
+# for TNT they ignite: no merging, grouping or fast engine for that TNT.
+worlds:
+  mode: blacklist
+  list: []
+
+# --- Update check (optional, off by default) ---
+# Asks the GitHub releases API (async, every 12 h) whether a newer version exists and tells the console and
+# players with tntoptimizer.admin. It never downloads anything. repo = "owner/repository".
+update-check:
+  enabled: false
+  repo: ""
 
 # --- Usage statistics (bStats) ---
 # 0 = off (nothing is sent). Put the plugin id you got from bstats.org here. Only effective in the bStats build;

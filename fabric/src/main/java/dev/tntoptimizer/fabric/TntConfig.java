@@ -30,6 +30,12 @@ public final class TntConfig {
     public static boolean limitTntRender = true;
     public static int tntRenderBudget = 150;
     public static int tntRenderDistance = 64;
+    /** Deneysel: büyük patlamaların blok kaldırmasını tick'lere yay (varsayılan kapalı, ölçülmedi). */
+    public static boolean deferBlocks = false;
+    public static int deferBlocksPerTick = 20000;
+    /** Deneysel: tick başına eşiği aşan TNT patlamalarını sonraki tick'lere ertele (iptal yok; varsayılan kapalı). */
+    public static boolean denseDefer = false;
+    public static int denseDeferThreshold = 24;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -49,6 +55,10 @@ public final class TntConfig {
         boolean limitTntRender = true;
         int tntRenderBudget = 150;
         int tntRenderDistance = 64;
+        boolean deferBlocks = false;
+        int deferBlocksPerTick = 20000;
+        boolean denseDefer = false;
+        int denseDeferThreshold = 24;
     }
 
     public static final String[] PRESETS = {"Birebir vanilla", "Dengeli", "Performans", "Düşük sistem"};
@@ -130,6 +140,10 @@ public final class TntConfig {
             limitTntRender = d.limitTntRender;
             tntRenderBudget = Math.max(10, d.tntRenderBudget);
             tntRenderDistance = Math.max(16, d.tntRenderDistance);
+            deferBlocks = d.deferBlocks;
+            deferBlocksPerTick = Math.max(500, d.deferBlocksPerTick);
+            denseDefer = d.denseDefer;
+            denseDeferThreshold = Math.max(1, Math.min(1000, d.denseDeferThreshold == 0 ? 24 : d.denseDeferThreshold));
         } catch (Exception e) {
             System.err.println("[TNTOptimizer] Ayar dosyası okunamadı, varsayılanlar kullanılıyor: " + e);
         }
@@ -152,6 +166,10 @@ public final class TntConfig {
         d.limitTntRender = limitTntRender;
         d.tntRenderBudget = tntRenderBudget;
         d.tntRenderDistance = tntRenderDistance;
+        d.deferBlocks = deferBlocks;
+        d.deferBlocksPerTick = deferBlocksPerTick;
+        d.denseDefer = denseDefer;
+        d.denseDeferThreshold = denseDeferThreshold;
         try (Writer w = Files.newBufferedWriter(file(), StandardCharsets.UTF_8)) {
             GSON.toJson(d, w);
         } catch (Exception e) {

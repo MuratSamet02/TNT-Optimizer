@@ -56,6 +56,45 @@ public final class SelfTest {
         }
     }
 
+    /** Rastgele ama deterministik arazi: hava boşlukları, taş, toprak, su (100) ve obsidyen. */
+    private static final class Noise implements BlockProbe {
+        final long seed;
+
+        Noise(long seed) {
+            this.seed = seed;
+        }
+
+        public float resistance(int x, int y, int z) {
+            if (y >= 64) return Float.NaN;
+            long h = (x * 73856093L) ^ (y * 19349663L) ^ (z * 83492791L) ^ seed;
+            h *= 0x9E3779B97F4A7C15L;
+            h ^= h >>> 29;
+            int v = (int) Long.remainderUnsigned(h, 100);
+            if (v < 10) return Float.NaN;   // mağara havası
+            if (v < 60) return 1.5f;        // taş
+            if (v < 80) return 0.5f;        // toprak
+            if (v < 90) return 100f;        // suya gömülü blok
+            return 1200f;                   // obsidyen
+        }
+
+        public boolean outside(int x, int y, int z) {
+            return y < -64 || y > 320;
+        }
+    }
+
+    private static LongSet run(BlockProbe w, Algorithm a, double x, double y, double z, float pw, long seed, boolean adaptive) {
+        Params p = new Params();
+        p.algorithm = a;
+        p.adaptiveRays = adaptive;
+        return ExplosionCore.compute(w, x, y, z, pw, false, new Random(seed)::nextFloat, p);
+    }
+
+    private static boolean sameSet(LongSet a, LongSet b) {
+        if (a.size() != b.size()) return false;
+        for (long k : a.toArray()) if (!b.contains(k)) return false;
+        return true;
+    }
+
     public static void main(String[] args) {
         Rnd rnd = new Random(7)::nextFloat;
 
@@ -158,6 +197,97 @@ public final class SelfTest {
         check(I18n.Lang.byCode("ru_RU", null) == I18n.Lang.RU, "ru_RU -> RU");
         check(I18n.isValidSetting("auto") && I18n.isValidSetting("es") && !I18n.isValidSetting("xx"), "ayar doğrulama");
         check(I18n.t(I18n.Lang.TR, "preset.applied", "balanced").contains("balanced"), "yer tutucu değiştirme");
+
+
+        // 11) ALTIN KRATER: sabit tohum + sabit dünya -> sabit blok sayısı (gerileme alarmı; değerler 1.4.3 çıktısıdır)
+        Object[][] golden = {
+                {0.5f, 4f, Algorithm.RAY_CACHE, 145}, {0.5f, 4f, Algorithm.WAVEFRONT, 105},
+                {1.5f, 12f, Algorithm.RAY_CACHE, 520}, {1.5f, 12f, Algorithm.WAVEFRONT, 1107},
+                {6f, 30f, Algorithm.RAY_CACHE, 402}, {6f, 30f, Algorithm.WAVEFRONT, 402}};
+        for (Object[] gc : golden) {
+            int got = run(new Flat((Float) gc[0]), (Algorithm) gc[2], 0.5, 62.5, 0.5, (Float) gc[1], 42, false).size();
+            check(got == (Integer) gc[3], "altın krater " + gc[2] + " direnç " + gc[0] + " güç " + gc[1] + ": " + got + " (beklenen " + gc[3] + ")");
+        }
+
+        // 12) FUZZ: rastgele arazi/güç/konum; RAY_CACHE vanilla ile birebir, okuma ≤ vanilla
+        Random fr = new Random(1234);
+        int fuzzBad = 0, readBad = 0;
+        String firstBad = "";
+        for (int i = 0; i < 60; i++) {
+            Noise nz = new Noise(i * 7919L + 1);
+            float pw = 1f + fr.nextFloat() * 29f;
+            double cx = fr.nextInt(101) - 50 + 0.5, cy = 40 + fr.nextInt(31) + 0.5, cz = fr.nextInt(101) - 50 + 0.5;
+            CountingProbe cv = new CountingProbe(nz), cr = new CountingProbe(nz);
+            LongSet v = ExplosionCore.vanillaBaseline(cv, cx, cy, cz, pw, false, new Random(i)::nextFloat);
+            Params rc = new Params();
+            rc.algorithm = Algorithm.RAY_CACHE;
+            rc.adaptiveRays = false;
+            LongSet q = ExplosionCore.compute(cr, cx, cy, cz, pw, false, new Random(i)::nextFloat, rc);
+            if (!sameSet(v, q)) {
+                if (fuzzBad++ == 0) firstBad = "vaka " + i + " güç " + pw + " (" + v.size() + " != " + q.size() + ")";
+            }
+            if (cr.reads > cv.reads) readBad++;
+        }
+        check(fuzzBad == 0, "fuzz: RAY_CACHE = vanilla (60 vaka)" + (fuzzBad == 0 ? "" : ", ilk fark: " + firstBad));
+        check(readBad == 0, "fuzz: RAY_CACHE okuması vanilla'yı aşmaz");
+
+        // 13) DEĞİŞMEZLER: yıkılan her blok gerçekten blok, dünya içinde ve erişim yarıçapında; sonuç deterministik
+        int invBad = 0, detBad = 0;
+        for (Algorithm al : new Algorithm[]{Algorithm.WAVEFRONT, Algorithm.RAY_CACHE, Algorithm.AUTO}) {
+            for (int i = 0; i < 25; i++) {
+                Noise nz = new Noise(i * 104729L + 3);
+                float pw = 1f + (i % 10) * 3f;
+                double cx = (i * 13 % 40) + 0.5, cy = 50 + (i % 14) + 0.5, cz = (i * 29 % 40) + 0.5;
+                LongSet a = run(nz, al, cx, cy, cz, pw, i, true);
+                LongSet b = run(nz, al, cx, cy, cz, pw, i, true);
+                if (!sameSet(a, b)) detBad++;
+                double reach = pw * 1.3 + 2.0;
+                for (long k : a.toArray()) {
+                    int x = ExplosionCore.unpackX(k), y = ExplosionCore.unpackY(k), z = ExplosionCore.unpackZ(k);
+                    double d = Math.sqrt((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) + (z + 0.5 - cz) * (z + 0.5 - cz));
+                    if (Float.isNaN(nz.resistance(x, y, z)) || nz.outside(x, y, z) || d > reach) invBad++;
+                }
+            }
+        }
+        check(invBad == 0, "değişmez: hava/dünya dışı/yarıçap dışı blok yok (" + invBad + " ihlal)");
+        check(detBad == 0, "değişmez: aynı tohum aynı sonuç (" + detBad + " fark)");
+
+        // 14) dünya sınırı: outside() olan hücrelere asla dokunulmaz
+        BlockProbe floor = new BlockProbe() {
+            public float resistance(int x, int y, int z) {
+                return y >= 64 ? Float.NaN : 0.5f;
+            }
+
+            public boolean outside(int x, int y, int z) {
+                return y < 58;
+            }
+        };
+        boolean floorOk = true;
+        for (Algorithm al : new Algorithm[]{Algorithm.WAVEFRONT, Algorithm.RAY_CACHE}) {
+            for (long k : run(floor, al, 0.5, 62.5, 0.5, 10f, 5, false).toArray()) {
+                if (ExplosionCore.unpackY(k) < 58) floorOk = false;
+            }
+        }
+        check(floorOk, "dünya sınırının dışı yıkılmaz");
+
+        // 15) güç arttıkça krater küçülmez (vanilla ile birebir olan RAY_CACHE'te)
+        int prev = -1;
+        boolean mono = true;
+        for (float pw : new float[]{2f, 4f, 8f, 16f}) {
+            int n = run(new Flat(1.5f), Algorithm.RAY_CACHE, 0.5, 62.5, 0.5, pw, 42, false).size();
+            if (n < prev) mono = false;
+            prev = n;
+        }
+        check(mono, "krater güçle azalmaz");
+
+        // 16) WAVEFRONT küçük güçte vanilla'ya yakın (AUTO bu aralıkta onu kullanır): 0.5x-1.5x
+        boolean near = true;
+        for (float pw : new float[]{3f, 5f}) {
+            int vn = ExplosionCore.vanillaBaseline(new Flat(1.5f), 0.5, 62.5, 0.5, pw, false, new Random(42)::nextFloat).size();
+            int wn = run(new Flat(1.5f), Algorithm.WAVEFRONT, 0.5, 62.5, 0.5, pw, 42, true).size();
+            if (wn < vn * 0.5 || wn > vn * 1.5) near = false;
+        }
+        check(near, "WAVEFRONT güç ≤ 5'te vanilla'nın 0.5x-1.5x aralığında");
 
         System.out.println(fails == 0 ? "TÜM TESTLER GEÇTİ" : fails + " TEST BAŞARISIZ");
         System.exit(fails == 0 ? 0 : 1);

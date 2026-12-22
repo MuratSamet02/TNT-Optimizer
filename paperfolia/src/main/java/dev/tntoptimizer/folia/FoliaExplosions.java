@@ -90,6 +90,9 @@ public final class FoliaExplosions implements Listener {
         if (!s.enabled || !s.engine) return;
         Entity ent = e.getEntity();
         if (s.tntOnly && !isTnt(ent)) return;
+        if (!s.worldActive(ent.getWorld())
+                || (ent instanceof org.bukkit.entity.TNTPrimed tp && tp.getSource() instanceof org.bukkit.entity.Player pl
+                && pl.hasPermission("tntoptimizer.bypass"))) return; // muaf: vanilla devam etsin
 
         Location l = ent.getLocation();
         World w = l.getWorld();

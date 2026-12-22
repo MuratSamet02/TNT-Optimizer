@@ -15,6 +15,7 @@
   "mixins": [
     "tntoptimizer.mixins.json",
     "tntoptimizer.entity.mixins.json",
+    "tntoptimizer.blocks.mixins.json",
     { "config": "tntoptimizer.client.mixins.json", "environment": "client" }
   ],
   "depends": {

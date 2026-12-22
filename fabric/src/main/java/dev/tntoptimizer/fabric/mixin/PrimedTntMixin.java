@@ -1,5 +1,6 @@
 package dev.tntoptimizer.fabric.mixin;
 
+import dev.tntoptimizer.fabric.DeferQueue;
 import dev.tntoptimizer.fabric.TntConfig;
 import dev.tntoptimizer.fabric.TntMerge;
 import net.minecraft.server.level.ServerLevel;
@@ -65,16 +66,30 @@ public abstract class PrimedTntMixin implements TntMerge {
         }
     }
 
-    @Inject(method = "explode", at = @At("HEAD"), require = 0)
+    @Inject(method = "explode", at = @At("HEAD"), cancellable = true, require = 0)
     private void tntopt$stack(CallbackInfo ci) {
+        Entity self = (Entity) (Object) this;
+        // Deneysel yoğun patlama erteleme: iptal yok, yalnızca sonraki tick'lere yayılır
+        if (TntConfig.enabled && TntConfig.denseDefer && !DeferQueue.bypass
+                && self.level() instanceof ServerLevel sl && DeferQueue.over(sl.getGameTime())) {
+            DeferQueue.add(this::explode);
+            ci.cancel();
+            return;
+        }
         int n = tntopt$merged;
         if (n <= 1) return;
         tntopt$merged = 1; // iç çağrılarda tekrar girmesin
         int cap = Math.min(n, TntConfig.maxMergedExplosions);
         long t0 = System.nanoTime();
-        for (int i = 1; i < cap; i++) {
-            if (System.nanoTime() - t0 > 30_000_000L) break; // sunucu takılmasın: en fazla ~30 ms
-            this.explode();
+        boolean prev = DeferQueue.bypass;
+        DeferQueue.bypass = true; // yığın döngüsündeki iç patlamalar ertelenmesin
+        try {
+            for (int i = 1; i < cap; i++) {
+                if (System.nanoTime() - t0 > 30_000_000L) break; // sunucu takılmasın: en fazla ~30 ms
+                this.explode();
+            }
+        } finally {
+            DeferQueue.bypass = prev;
         }
     }
 }

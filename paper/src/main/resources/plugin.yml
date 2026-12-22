@@ -6,10 +6,13 @@ description: Fast TNT explosion engine with an in-game settings menu
 commands:
   tntopt:
     description: TNT Optimizer settings menu and commands
-    usage: /tntopt [gui|reload|stats|debug|preset|bench|lang]
+    usage: /tntopt [gui|reload|stats|debug|preset|bench|lang|worlds]
     aliases: [tntoptimizer]
     permission: tntoptimizer.admin
 permissions:
   tntoptimizer.admin:
     description: TNT Optimizer administration
     default: op
+  tntoptimizer.bypass:
+    description: TNT ignited by this player always uses the vanilla explosion path (no merging, grouping or fast engine)
+    default: false
